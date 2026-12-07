@@ -261,12 +261,6 @@ function RegisterFormContent() {
                       : "Create Factory Workspace"}
                 </Button>
 
-                <div className="my-3 flex items-center gap-3 text-[11px] uppercase tracking-wider text-[#7B8591]">
-                  <span className="h-px flex-1 bg-[#E8ECEF]" />
-                  <span>or</span>
-                  <span className="h-px flex-1 bg-[#E8ECEF]" />
-                </div>
-
                 <GoogleOAuthButton
                   nextPath="/dashboard"
                   inviteToken={inviteToken}

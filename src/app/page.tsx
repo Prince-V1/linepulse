@@ -70,10 +70,10 @@ export default function HomePage() {
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
-                href="/login?demo=1"
+                href="/login"
                 className="inline-flex items-center gap-2 rounded-md bg-[#F28B35] px-5 py-2.5 text-sm font-semibold text-[#171A1D] hover:bg-[#e17b24]"
               >
-                Explore Live Demo Plant
+                Sign In to Workspace
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link

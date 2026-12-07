@@ -171,9 +171,12 @@ https://linepulse-three.vercel.app
 
 https://github.com/Prince-V1/linepulse
 
-## 17. Demo Access Instructions
+## 17. Access & Evaluation Instructions
 
-Visit https://linepulse-three.vercel.app/login and select any role in the **Demo Plant Environment** panel (**Apex Precision Manufacturing (Demo)** — fictional sample organization and employee identities):
+1. Register a new factory workspace at https://linepulse-three.vercel.app/register (or sign in via Google OAuth once enabled in Supabase Auth Providers).
+2. Invite operators, maintenance technicians, and supervisors from **Admin Console → Team & Roles** (`/admin/users`) to evaluate role-based permissions across the organization.
+
+Sample plant credentials (Apex Precision Manufacturing) for hackathon evaluation sign-in at https://linepulse-three.vercel.app/login:
 
 | Role | Email | Password | Capabilities |
 |---|---|---|---|
@@ -182,7 +185,7 @@ Visit https://linepulse-three.vercel.app/login and select any role in the **Demo
 | Maintenance Technician | `tech.demo@linepulse.app` | `LinePulseDemo!2026` | Accept work orders, log spare parts, record diagnosis, complete PM checklists |
 | Machine Operator | `operator.demo@linepulse.app` | `LinePulseDemo!2026` | Scan QR labels, report breakdowns with photos, track incident status |
 
-> **Demo Environment Notice:** Demo accounts share sample records inside the isolated demo tenant (`Apex Precision Manufacturing (Demo)`). User-registered organizations are completely isolated from demo records via PostgreSQL RLS.
+> Each registered organization is isolated from all other organizations via PostgreSQL Row Level Security.
 
 ## 18. Assumptions & Known Limitations
 

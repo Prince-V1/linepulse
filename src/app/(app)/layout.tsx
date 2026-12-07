@@ -27,7 +27,6 @@ export default async function ProtectedAppLayout({
       userEmail={ctx.email}
       role={ctx.role}
       organizationName={ctx.organization.name}
-      isDemo={ctx.organization.is_demo}
       unreadNotifications={unreadCount ?? 0}
     >
       {children}

@@ -35,7 +35,6 @@ interface AppShellProps {
   userEmail: string;
   role: UserRole;
   organizationName: string;
-  isDemo?: boolean;
   unreadNotifications?: number;
 }
 
@@ -102,7 +101,6 @@ export function AppShell({
   userEmail,
   role,
   organizationName,
-  isDemo = false,
   unreadNotifications = 0,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -162,12 +160,6 @@ export function AppShell({
             </div>
           </div>
         </div>
-
-        {isDemo ? (
-          <div className="mx-3 mt-3 rounded border border-[#F28B35]/35 bg-[#F28B35]/10 px-2.5 py-1.5 text-[11px] font-medium text-[#F6B076]">
-            Demo Plant Environment
-          </div>
-        ) : null}
 
         <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
           <div>
