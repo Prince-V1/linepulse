@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Cpu, Plus, QrCode, Search } from "lucide-react";
@@ -47,6 +47,9 @@ export function MachinesClient({
 }: MachinesClientProps) {
   const router = useRouter();
   const [machines, setMachines] = useState<Machine[]>(initialMachines);
+  useEffect(() => {
+    setMachines(initialMachines);
+  }, [initialMachines]);
   const [search, setSearch] = useState(initialSearch);
   const [statusFilter, setStatusFilter] = useState("active");
   const [deptFilter, setDeptFilter] = useState("all");
@@ -419,69 +422,114 @@ export function MachinesClient({
           description="Try clearing the search query or register a new factory machine."
         />
       ) : (
-        <Card>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Code</TableHead>
-                <TableHead>Machine</TableHead>
-                <TableHead>Department</TableHead>
-                <TableHead>Location</TableHead>
-                <TableHead>PM Interval</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((m) => (
-                <TableRow key={m.id}>
-                  <TableCell className="font-mono text-xs font-bold text-[#20272D]">
-                    <Link href={`/machines/${m.id}`} className="hover:underline">
-                      {m.machine_code}
-                    </Link>
-                  </TableCell>
-                  <TableCell>
-                    <Link
-                      href={`/machines/${m.id}`}
-                      className="font-medium text-[#171A1D] hover:underline"
-                    >
-                      {m.name}
-                    </Link>
-                    <div className="text-[11px] text-[#5C6670]">
-                      {m.category}
-                      {m.manufacturer ? ` · ${m.manufacturer}` : ""}
+        <>
+          {/* Mobile Cards */}
+          <div className="grid gap-3 md:hidden">
+            {filtered.map((m) => (
+              <Card key={m.id}>
+                <CardContent className="p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <Link
+                        href={`/machines/${m.id}`}
+                        className="font-mono text-xs font-bold text-[#20272D] hover:underline"
+                      >
+                        {m.machine_code}
+                      </Link>
+                      <div className="text-sm font-semibold text-[#171A1D]">
+                        {m.name}
+                      </div>
+                      <div className="text-xs text-[#5C6670]">
+                        {m.category} · {m.factory_location || "Shop Floor"}
+                      </div>
                     </div>
-                  </TableCell>
-                  <TableCell className="text-xs text-[#424B54]">
-                    {m.departments?.name || "—"}
-                  </TableCell>
-                  <TableCell className="text-xs text-[#424B54]">
-                    {m.factory_location || "—"}
-                  </TableCell>
-                  <TableCell className="text-xs text-[#424B54]">
-                    Every {m.maintenance_interval_days}d
-                  </TableCell>
-                  <TableCell>
                     <MachineStatusBadge status={m.operational_status} />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="inline-flex items-center gap-1.5">
+                  </div>
+                  <div className="flex items-center justify-between border-t border-[#ECEEE9] pt-2.5 text-xs">
+                    <span className="text-[#5C6670]">
+                      {m.departments?.name || "Unassigned"} · PM {m.maintenance_interval_days}d
+                    </span>
+                    <div className="flex gap-1.5">
                       <Button asChild size="sm" variant="outline">
-                        <Link href={`/machine/${m.qr_token}`} title="Open QR Asset View">
+                        <Link href={`/machine/${m.qr_token}`}>
                           <QrCode className="h-3.5 w-3.5" />
-                          <span className="hidden sm:inline">QR View</span>
                         </Link>
                       </Button>
                       <Button asChild size="sm" variant="secondary">
                         <Link href={`/machines/${m.id}`}>Details</Link>
                       </Button>
                     </div>
-                  </TableCell>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {/* Desktop Table */}
+          <Card className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Code</TableHead>
+                  <TableHead>Machine</TableHead>
+                  <TableHead>Department</TableHead>
+                  <TableHead>Location</TableHead>
+                  <TableHead>PM Interval</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((m) => (
+                  <TableRow key={m.id}>
+                    <TableCell className="font-mono text-xs font-bold text-[#20272D]">
+                      <Link href={`/machines/${m.id}`} className="hover:underline">
+                        {m.machine_code}
+                      </Link>
+                    </TableCell>
+                    <TableCell>
+                      <Link
+                        href={`/machines/${m.id}`}
+                        className="font-medium text-[#171A1D] hover:underline"
+                      >
+                        {m.name}
+                      </Link>
+                      <div className="text-[11px] text-[#5C6670]">
+                        {m.category}
+                        {m.manufacturer ? ` · ${m.manufacturer}` : ""}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-xs text-[#424B54]">
+                      {m.departments?.name || "—"}
+                    </TableCell>
+                    <TableCell className="text-xs text-[#424B54]">
+                      {m.factory_location || "—"}
+                    </TableCell>
+                    <TableCell className="text-xs text-[#424B54]">
+                      Every {m.maintenance_interval_days}d
+                    </TableCell>
+                    <TableCell>
+                      <MachineStatusBadge status={m.operational_status} />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <Button asChild size="sm" variant="outline">
+                          <Link href={`/machine/${m.qr_token}`} title="Open QR Asset View">
+                            <QrCode className="h-3.5 w-3.5" />
+                            <span className="hidden sm:inline">QR View</span>
+                          </Link>
+                        </Button>
+                        <Button asChild size="sm" variant="secondary">
+                          <Link href={`/machines/${m.id}`}>Details</Link>
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
+        </>
       )}
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
@@ -76,6 +76,14 @@ export function WorkOrdersClient({
 
   const [workOrders, setWorkOrders] = useState<WorkOrder[]>(initialWorkOrders);
   const [parts, setParts] = useState<WorkOrderPart[]>(initialParts);
+
+  useEffect(() => {
+    setWorkOrders(initialWorkOrders);
+  }, [initialWorkOrders]);
+
+  useEffect(() => {
+    setParts(initialParts);
+  }, [initialParts]);
   const [search, setSearch] = useState(initialSearch);
   const [statusFilter, setStatusFilter] = useState("active");
   const [priorityFilter, setPriorityFilter] = useState("all");
@@ -439,54 +447,30 @@ export function WorkOrdersClient({
           description="Adjust your filters or create a new maintenance work order."
         />
       ) : (
-        <Card>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>WO Number</TableHead>
-                <TableHead>Machine</TableHead>
-                <TableHead>Task</TableHead>
-                <TableHead>Technician</TableHead>
-                <TableHead>Priority</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Est / Actual</TableHead>
-                <TableHead className="text-right">Action</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((wo) => (
-                <TableRow key={wo.id}>
-                  <TableCell className="font-mono text-xs font-bold">
-                    {wo.work_order_number}
-                  </TableCell>
-                  <TableCell className="text-xs">
-                    <div className="font-semibold">{wo.machines?.machine_code}</div>
-                    <div className="text-[11px] text-[#5C6670]">
-                      {wo.machines?.name}
-                    </div>
-                  </TableCell>
-                  <TableCell className="max-w-xs">
-                    <div className="truncate text-xs font-medium">{wo.title}</div>
-                    {wo.due_date ? (
-                      <div className="text-[11px] text-[#5C6670]">
-                        Due {formatDateTime(wo.due_date)}
+        <>
+          <div className="grid gap-3 md:hidden">
+            {filtered.map((wo) => (
+              <Card key={wo.id}>
+                <CardContent className="p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-mono text-xs font-bold text-[#20272D]">
+                        {wo.work_order_number}
                       </div>
-                    ) : null}
-                  </TableCell>
-                  <TableCell className="text-xs text-[#424B54]">
-                    {wo.assigned_to ? techMap.get(wo.assigned_to) || "Assigned" : "Unassigned"}
-                  </TableCell>
-                  <TableCell>
+                      <div className="text-sm font-semibold text-[#171A1D]">
+                        {wo.title}
+                      </div>
+                      <div className="text-xs text-[#5C6670]">
+                        {wo.machines?.machine_code} ·{" "}
+                        {wo.assigned_to
+                          ? techMap.get(wo.assigned_to) || "Assigned"
+                          : "Unassigned"}
+                      </div>
+                    </div>
                     <PriorityBadge priority={wo.priority} />
-                  </TableCell>
-                  <TableCell>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-[#ECEEE9] pt-2.5">
                     <WorkOrderStatusBadge status={wo.status} />
-                  </TableCell>
-                  <TableCell className="font-mono text-xs text-[#424B54]">
-                    {formatDuration(wo.estimated_duration_minutes)} /{" "}
-                    {formatDuration(wo.actual_duration_minutes)}
-                  </TableCell>
-                  <TableCell className="text-right">
                     <Button
                       size="sm"
                       variant="secondary"
@@ -494,12 +478,74 @@ export function WorkOrdersClient({
                     >
                       Manage
                     </Button>
-                  </TableCell>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          <Card className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>WO Number</TableHead>
+                  <TableHead>Machine</TableHead>
+                  <TableHead>Task</TableHead>
+                  <TableHead>Technician</TableHead>
+                  <TableHead>Priority</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Est / Actual</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((wo) => (
+                  <TableRow key={wo.id}>
+                    <TableCell className="font-mono text-xs font-bold">
+                      {wo.work_order_number}
+                    </TableCell>
+                    <TableCell className="text-xs">
+                      <div className="font-semibold">{wo.machines?.machine_code}</div>
+                      <div className="text-[11px] text-[#5C6670]">
+                        {wo.machines?.name}
+                      </div>
+                    </TableCell>
+                    <TableCell className="max-w-xs">
+                      <div className="truncate text-xs font-medium">{wo.title}</div>
+                      {wo.due_date ? (
+                        <div className="text-[11px] text-[#5C6670]">
+                          Due {formatDateTime(wo.due_date)}
+                        </div>
+                      ) : null}
+                    </TableCell>
+                    <TableCell className="text-xs text-[#424B54]">
+                      {wo.assigned_to ? techMap.get(wo.assigned_to) || "Assigned" : "Unassigned"}
+                    </TableCell>
+                    <TableCell>
+                      <PriorityBadge priority={wo.priority} />
+                    </TableCell>
+                    <TableCell>
+                      <WorkOrderStatusBadge status={wo.status} />
+                    </TableCell>
+                    <TableCell className="font-mono text-xs text-[#424B54]">
+                      {formatDuration(wo.estimated_duration_minutes)} /{" "}
+                      {formatDuration(wo.actual_duration_minutes)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => openWoModal(wo)}
+                      >
+                        Manage
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
+        </>
       )}
 
       {/* Work Order Execution & Spare Parts Modal */}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -62,6 +62,9 @@ export function IncidentsClient({
   );
 
   const [incidents, setIncidents] = useState<Incident[]>(initialIncidents);
+  useEffect(() => {
+    setIncidents(initialIncidents);
+  }, [initialIncidents]);
   const [search, setSearch] = useState(initialSearch);
   const [statusFilter, setStatusFilter] = useState("open");
   const [priorityFilter, setPriorityFilter] = useState("all");
@@ -392,69 +395,103 @@ export function IncidentsClient({
           description="All clear, or adjust your status and priority filters."
         />
       ) : (
-        <Card>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Incident ID</TableHead>
-                <TableHead>Machine</TableHead>
-                <TableHead>Fault Summary</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Priority</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Downtime</TableHead>
-                <TableHead className="text-right">Action</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((inc) => (
-                <TableRow key={inc.id}>
-                  <TableCell className="font-mono text-xs font-bold">
-                    <Link href={`/incidents/${inc.id}`} className="hover:underline">
-                      {inc.incident_code}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="text-xs">
-                    <div className="font-semibold text-[#171A1D]">
-                      {inc.machines?.machine_code}
+        <>
+          <div className="grid gap-3 md:hidden">
+            {filtered.map((inc) => (
+              <Card key={inc.id}>
+                <CardContent className="p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <Link
+                        href={`/incidents/${inc.id}`}
+                        className="font-mono text-xs font-bold text-[#20272D] hover:underline"
+                      >
+                        {inc.incident_code}
+                      </Link>
+                      <div className="text-sm font-semibold text-[#171A1D]">
+                        {inc.title}
+                      </div>
+                      <div className="text-xs text-[#5C6670]">
+                        {inc.machines?.machine_code} · {inc.problem_category}
+                      </div>
                     </div>
-                    <div className="text-[11px] text-[#5C6670]">
-                      {inc.machines?.name}
-                    </div>
-                  </TableCell>
-                  <TableCell className="max-w-xs">
-                    <Link
-                      href={`/incidents/${inc.id}`}
-                      className="block truncate text-xs font-medium text-[#171A1D] hover:underline"
-                    >
-                      {inc.title}
-                    </Link>
-                    <div className="text-[11px] text-[#5C6670]">
-                      {formatDateTime(inc.downtime_started_at)}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-xs capitalize text-[#424B54]">
-                    {inc.problem_category}
-                  </TableCell>
-                  <TableCell>
                     <PriorityBadge priority={inc.priority} />
-                  </TableCell>
-                  <TableCell>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-[#ECEEE9] pt-2.5">
                     <IncidentStatusBadge status={inc.status} />
-                  </TableCell>
-                  <TableCell className="text-xs font-mono">
-                    {inc.downtime_minutes ? formatDuration(inc.downtime_minutes) : "Active"}
-                  </TableCell>
-                  <TableCell className="text-right">
                     <Button asChild size="sm" variant="secondary">
                       <Link href={`/incidents/${inc.id}`}>Open</Link>
                     </Button>
-                  </TableCell>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          <Card className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Incident ID</TableHead>
+                  <TableHead>Machine</TableHead>
+                  <TableHead>Fault Summary</TableHead>
+                  <TableHead>Category</TableHead>
+                  <TableHead>Priority</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Downtime</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((inc) => (
+                  <TableRow key={inc.id}>
+                    <TableCell className="font-mono text-xs font-bold">
+                      <Link href={`/incidents/${inc.id}`} className="hover:underline">
+                        {inc.incident_code}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="text-xs">
+                      <div className="font-semibold text-[#171A1D]">
+                        {inc.machines?.machine_code}
+                      </div>
+                      <div className="text-[11px] text-[#5C6670]">
+                        {inc.machines?.name}
+                      </div>
+                    </TableCell>
+                    <TableCell className="max-w-xs">
+                      <Link
+                        href={`/incidents/${inc.id}`}
+                        className="block truncate text-xs font-medium text-[#171A1D] hover:underline"
+                      >
+                        {inc.title}
+                      </Link>
+                      <div className="text-[11px] text-[#5C6670]">
+                        {formatDateTime(inc.downtime_started_at)}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-xs capitalize text-[#424B54]">
+                      {inc.problem_category}
+                    </TableCell>
+                    <TableCell>
+                      <PriorityBadge priority={inc.priority} />
+                    </TableCell>
+                    <TableCell>
+                      <IncidentStatusBadge status={inc.status} />
+                    </TableCell>
+                    <TableCell className="text-xs font-mono">
+                      {inc.downtime_minutes ? formatDuration(inc.downtime_minutes) : "Active"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button asChild size="sm" variant="secondary">
+                        <Link href={`/incidents/${inc.id}`}>Open</Link>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
+        </>
       )}
     </div>
   );

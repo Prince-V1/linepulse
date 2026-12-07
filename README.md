@@ -157,10 +157,11 @@ See [.env.example](.env.example):
 
 1. Push the `main` branch to GitHub (`Prince-V1/linepulse`).
 2. Provision a Supabase Cloud project and run migrations `001`–`004` from `supabase/migrations/`.
-3. Import or link the repository in Vercel (`vercel link`).
-4. Configure the environment variables listed above in Vercel Project Settings (`Production`).
-5. Deploy with `vercel --prod`.
-6. Verify `/api/health` returns `{"status":"ok","database":"connected"}` and test login + RLS isolation on the live URL.
+3. *(Optional for Google OAuth)* In **Supabase Dashboard → Authentication → Providers → Google**, enable Google OAuth with your Google Cloud OAuth Client ID and Client Secret, and add `https://linepulse-three.vercel.app/auth/callback` under **Authentication → URL Configuration → Redirect URLs**.
+4. Import or link the repository in Vercel (`vercel link`).
+5. Configure the environment variables listed above in Vercel Project Settings (`Production`).
+6. Deploy with `vercel --prod`.
+7. Verify `/api/health` returns `{"status":"ok","database":"connected"}` and test login + RLS isolation on the live URL.
 
 ## 15. Public Live Application URL
 

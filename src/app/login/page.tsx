@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { GoogleOAuthButton } from "@/components/auth/google-oauth-button";
 
 const DEMO_ACCOUNTS = [
   {
@@ -188,6 +189,14 @@ function LoginFormContent() {
                   {loading ? "Signing in..." : "Sign In"}
                 </Button>
               </form>
+
+              <div className="my-4 flex items-center gap-3 text-[11px] uppercase tracking-wider text-[#7B8591]">
+                <span className="h-px flex-1 bg-[#E8ECEF]" />
+                <span>or</span>
+                <span className="h-px flex-1 bg-[#E8ECEF]" />
+              </div>
+
+              <GoogleOAuthButton nextPath={safeNext} label="Sign in with Google" />
 
               <div className="mt-5 border-t border-[#ECEEE9] pt-4 text-center text-xs text-[#5C6670]">
                 New manufacturing site?{" "}

@@ -87,8 +87,16 @@ export function MaintenanceClient({
   const [tab, setTab] = useState<"tasks" | "schedules">("tasks");
   const [statusFilter, setStatusFilter] = useState("pending");
   const [tasks, setTasks] = useState<EnrichedTask[]>(initialTasks);
-  const [schedules] = useState<EnrichedSchedule[]>(initialSchedules);
+  const [schedules, setSchedules] = useState<EnrichedSchedule[]>(initialSchedules);
   const [syncing, setSyncing] = useState(false);
+
+  useEffect(() => {
+    setTasks(initialTasks);
+  }, [initialTasks]);
+
+  useEffect(() => {
+    setSchedules(initialSchedules);
+  }, [initialSchedules]);
 
   // Create schedule dialog
   const [createOpen, setCreateOpen] = useState(false);
@@ -511,44 +519,26 @@ export function MaintenanceClient({
             description="Create a recurring maintenance schedule or click Sync Recurrence."
           />
         ) : (
-          <Card>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Task ID</TableHead>
-                  <TableHead>Machine</TableHead>
-                  <TableHead>Maintenance Plan</TableHead>
-                  <TableHead>Due Date</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Duration</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredTasks.map((t) => (
-                  <TableRow key={t.id}>
-                    <TableCell className="font-mono text-xs font-bold">
-                      {t.task_code}
-                    </TableCell>
-                    <TableCell className="text-xs">
-                      <div className="font-semibold">{t.machines?.machine_code}</div>
-                      <div className="text-[11px] text-[#5C6670]">
-                        {t.machines?.name}
+          <>
+            <div className="grid gap-3 md:hidden">
+              {filteredTasks.map((t) => (
+                <Card key={t.id}>
+                  <CardContent className="p-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-mono text-xs font-bold text-[#20272D]">
+                          {t.task_code} · {t.machines?.machine_code}
+                        </div>
+                        <div className="text-sm font-semibold text-[#171A1D]">
+                          {t.maintenance_schedules?.title || "Scheduled Inspection"}
+                        </div>
+                        <div className="text-xs text-[#5C6670]">
+                          Due {formatDateTime(t.due_at)}
+                        </div>
                       </div>
-                    </TableCell>
-                    <TableCell className="text-xs font-medium">
-                      {t.maintenance_schedules?.title || "Scheduled Inspection"}
-                    </TableCell>
-                    <TableCell className="text-xs text-[#424B54]">
-                      {formatDateTime(t.due_at)}
-                    </TableCell>
-                    <TableCell>
                       <MaintenanceStatusBadge status={t.status} />
-                    </TableCell>
-                    <TableCell className="font-mono text-xs">
-                      {formatDuration(t.actual_duration_minutes)}
-                    </TableCell>
-                    <TableCell className="text-right">
+                    </div>
+                    <div className="flex items-center justify-end border-t border-[#ECEEE9] pt-2.5">
                       {canComplete && t.status !== "completed" ? (
                         <Button
                           size="sm"
@@ -567,12 +557,75 @@ export function MaintenanceClient({
                           View
                         </Button>
                       )}
-                    </TableCell>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            <Card className="hidden md:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Task ID</TableHead>
+                    <TableHead>Machine</TableHead>
+                    <TableHead>Maintenance Plan</TableHead>
+                    <TableHead>Due Date</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Duration</TableHead>
+                    <TableHead className="text-right">Action</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
+                </TableHeader>
+                <TableBody>
+                  {filteredTasks.map((t) => (
+                    <TableRow key={t.id}>
+                      <TableCell className="font-mono text-xs font-bold">
+                        {t.task_code}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        <div className="font-semibold">{t.machines?.machine_code}</div>
+                        <div className="text-[11px] text-[#5C6670]">
+                          {t.machines?.name}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-xs font-medium">
+                        {t.maintenance_schedules?.title || "Scheduled Inspection"}
+                      </TableCell>
+                      <TableCell className="text-xs text-[#424B54]">
+                        {formatDateTime(t.due_at)}
+                      </TableCell>
+                      <TableCell>
+                        <MaintenanceStatusBadge status={t.status} />
+                      </TableCell>
+                      <TableCell className="font-mono text-xs">
+                        {formatDuration(t.actual_duration_minutes)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {canComplete && t.status !== "completed" ? (
+                          <Button
+                            size="sm"
+                            variant="accent"
+                            onClick={() => openTaskExecution(t)}
+                          >
+                            <CheckSquare className="h-3.5 w-3.5" />
+                            Execute
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openTaskExecution(t)}
+                          >
+                            View
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Card>
+          </>
         )
       ) : schedules.length === 0 ? (
         <EmptyState

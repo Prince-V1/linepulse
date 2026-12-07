@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, CheckCircle2, ClipboardPlus, Lock, RotateCcw, Send } from "lucide-react";
 import { toast } from "sonner";
@@ -76,6 +76,20 @@ export function IncidentDetailClient({
   const [woTitle, setWoTitle] = useState(`Repair: ${incident.title}`);
   const [woDue, setWoDue] = useState("");
   const [woEst, setWoEst] = useState("90");
+
+  useEffect(() => {
+    setPriority(incident.priority);
+    setAssignedTo(incident.assigned_to || "");
+    setStatus(incident.status);
+    setDiagnosisNotes(incident.diagnosis_notes || "");
+    setResolutionNotes(incident.resolution_notes || "");
+  }, [
+    incident.priority,
+    incident.assigned_to,
+    incident.status,
+    incident.diagnosis_notes,
+    incident.resolution_notes,
+  ]);
 
   async function patchIncident(payload: Record<string, unknown>, successMsg: string) {
     setSaving(true);
