@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #f5f6f4;
+  --color-foreground: #171a1d;
+  --color-sidebar: #171a1d;
+  --color-sidebar-foreground: #e8ecef;
+  --color-primary: #20272d;
+  --color-primary-foreground: #ffffff;
+  --color-accent: #f28b35;
+  --color-accent-foreground: #171a1d;
+  --color-secondary: #e8ecef;
+  --color-secondary-foreground: #20272d;
+  --color-muted: #eceee9;
+  --color-muted-foreground: #5c6670;
+  --color-card: #ffffff;
+  --color-card-foreground: #171a1d;
+  --color-border: #d8dde2;
+  --color-input: #d8dde2;
+  --color-ring: #f28b35;
+  --color-success: #23845b;
+  --color-warning: #d69b32;
+  --color-error: #d84d4d;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #f5f6f4;
+    color: #171a1d;
+    font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  * {
+    border-color: #d8dde2;
+  }
+
+  :focus-visible {
+    outline: 2px solid #f28b35;
+    outline-offset: 2px;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}
