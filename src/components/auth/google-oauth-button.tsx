@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, getSupabasePublicKey } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 
 interface GoogleOAuthButtonProps {
@@ -21,6 +21,26 @@ export function GoogleOAuthButton({
   async function handleGoogleSignIn() {
     setLoading(true);
     try {
+      // Pre-flight check so users never get dumped onto Supabase's raw 400 JSON page
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const publicKey = getSupabasePublicKey();
+      const settingsRes = await fetch(`${supabaseUrl}/auth/v1/settings`, {
+        headers: { apikey: publicKey },
+      }).catch(() => null);
+
+      if (settingsRes?.ok) {
+        const settings = (await settingsRes.json().catch(() => null)) as {
+          external?: { google?: boolean };
+        } | null;
+        if (settings?.external && settings.external.google === false) {
+          toast.error(
+            "Google OAuth is not enabled in Supabase Dashboard yet (Authentication → Providers → Google). Use email/password or Demo Access below."
+          );
+          setLoading(false);
+          return;
+        }
+      }
+
       const supabase = createClient();
       const callbackParams = new URLSearchParams();
       if (nextPath) callbackParams.set("next", nextPath);
@@ -40,13 +60,7 @@ export function GoogleOAuthButton({
       });
 
       if (error) {
-        if (error.message.toLowerCase().includes("not enabled")) {
-          toast.error(
-            "Google OAuth provider is not enabled yet in Supabase Auth Dashboard."
-          );
-        } else {
-          toast.error(error.message);
-        }
+        toast.error(error.message);
         setLoading(false);
         return;
       }
@@ -70,11 +84,7 @@ export function GoogleOAuthButton({
       onClick={handleGoogleSignIn}
       disabled={loading}
     >
-      <svg
-        className="h-4 w-4 shrink-0"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
+      <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
         <path
           fill="#4285F4"
           d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
