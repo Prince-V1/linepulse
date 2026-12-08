@@ -21,35 +21,47 @@ export interface AuthContext {
 }
 
 /**
- * Memoized per-request via React.cache() so layout and page Server Components
- * share a single Supabase auth and organization lookup pass.
+ * Memoized per-request via React.cache().
+ * Uses local JWT claims validation (getClaims) first for sub-millisecond verification,
+ * falling back to workspace sign-in only when no active session cookie is present.
  */
 export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
   const supabase = await createClient();
-  let {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
 
-  if ((authError || !user) && process.env.LINEPULSE_WORKSPACE_EMAIL && process.env.LINEPULSE_WORKSPACE_PASSWORD) {
+  let userId: string | null = null;
+  let email = "";
+
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const sub = claimsData?.claims?.sub;
+  if (typeof sub === "string" && sub.length > 0) {
+    userId = sub;
+    email =
+      typeof claimsData?.claims?.email === "string"
+        ? claimsData.claims.email
+        : "";
+  } else if (
+    process.env.LINEPULSE_WORKSPACE_EMAIL &&
+    process.env.LINEPULSE_WORKSPACE_PASSWORD
+  ) {
     const signInRes = await supabase.auth.signInWithPassword({
       email: process.env.LINEPULSE_WORKSPACE_EMAIL,
       password: process.env.LINEPULSE_WORKSPACE_PASSWORD,
     });
-    user = signInRes.data.user ?? null;
-    authError = signInRes.error;
+    userId = signInRes.data.user?.id ?? null;
+    email = signInRes.data.user?.email ?? "";
   }
 
-  if (authError || !user) {
+  if (!userId) {
     return null;
   }
 
+  // Fetch profile and membership + organization in a single parallel round-trip
   const [{ data: profile }, { data: membership }] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     supabase
       .from("organization_members")
-      .select("*, departments(*)")
-      .eq("user_id", user.id)
+      .select("*, departments(*), organizations(*)")
+      .eq("user_id", userId)
       .eq("is_active", true)
       .order("created_at", { ascending: true })
       .limit(1)
@@ -58,8 +70,8 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
 
   if (!membership?.organization_id) {
     return {
-      userId: user.id,
-      email: user.email ?? "",
+      userId,
+      email: email || (profile?.email ?? ""),
       profile: (profile as Profile | null) ?? null,
       membership: null,
       organization: null,
@@ -69,26 +81,24 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
     };
   }
 
-  const [orgRes, settingsRes] = await Promise.all([
-    supabase
-      .from("organizations")
-      .select("*")
-      .eq("id", membership.organization_id)
-      .maybeSingle(),
-    supabase
-      .from("organization_settings")
-      .select("*")
-      .eq("organization_id", membership.organization_id)
-      .maybeSingle(),
-  ]);
+  const rawOrg = (membership as Record<string, unknown>).organizations;
+  const organization = (
+    Array.isArray(rawOrg) ? rawOrg[0] : rawOrg
+  ) as Organization | null;
+
+  const { data: settings } = await supabase
+    .from("organization_settings")
+    .select("*")
+    .eq("organization_id", membership.organization_id)
+    .maybeSingle();
 
   return {
-    userId: user.id,
-    email: user.email ?? "",
+    userId,
+    email: email || (profile?.email ?? ""),
     profile: (profile as Profile | null) ?? null,
     membership: membership as OrganizationMember,
-    organization: (orgRes.data as Organization | null) ?? null,
-    settings: (settingsRes.data as OrganizationSettings | null) ?? null,
+    organization: organization ?? null,
+    settings: (settings as OrganizationSettings | null) ?? null,
     role: (membership.role as UserRole | undefined) ?? null,
     organizationId: membership.organization_id,
   };

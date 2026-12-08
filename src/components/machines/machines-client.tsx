@@ -52,6 +52,9 @@ export function MachinesClient({
     setMachines(initialMachines);
   }, [initialMachines]);
   const [search, setSearch] = useState(initialSearch);
+  useEffect(() => {
+    setSearch(initialSearch);
+  }, [initialSearch]);
   const [statusFilter, setStatusFilter] = useState("active");
   const [deptFilter, setDeptFilter] = useState("all");
   const [sortBy, setSortBy] = useState<"name" | "code" | "status">("name");

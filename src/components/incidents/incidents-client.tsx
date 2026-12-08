@@ -67,6 +67,9 @@ export function IncidentsClient({
     setIncidents(initialIncidents);
   }, [initialIncidents]);
   const [search, setSearch] = useState(initialSearch);
+  useEffect(() => {
+    setSearch(initialSearch);
+  }, [initialSearch]);
   const [statusFilter, setStatusFilter] = useState("open");
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [openModal, setOpenModal] = useState(defaultOpenNew);

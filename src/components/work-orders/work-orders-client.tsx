@@ -86,6 +86,9 @@ export function WorkOrdersClient({
     setParts(initialParts);
   }, [initialParts]);
   const [search, setSearch] = useState(initialSearch);
+  useEffect(() => {
+    setSearch(initialSearch);
+  }, [initialSearch]);
   const [statusFilter, setStatusFilter] = useState("active");
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [sortBy, setSortBy] = useState<"created" | "due" | "priority">("created");

@@ -56,6 +56,8 @@ LinePulse provides an end-to-end closed-loop maintenance workflow:
 - **Work Orders & Spare Parts Tracking:** Convert incidents to work orders, track estimated vs. actual repair duration, and record parts quantities and unit costs.
 - **Preventive Maintenance Engine:** Custom inspection checklists, mandatory step verification, and server-side recurrence generation (`sync_maintenance_tasks`).
 - **Analytics & CSV Reporting:** Recharts visualizations, recurring failure detection, grounded operational insights, and formula-injection-safe CSV exports.
+- **Instant Global Search (`/api/search`):** Live search bar with dedicated Search button across desktop, tablet, laptop, iOS, and Android viewports querying machines, incidents, and work orders in parallel.
+- **Responsive Cross-Device Industrial UI:** Built with **Plus Jakarta Sans** & **IBM Plex Mono**, custom LinePulse SVG logo and 2D flat vector illustrations, safe-area inset support, and touch-friendly controls without mobile zoom lockups.
 - **In-App Notifications & Admin Console:** Unread alert tracking, employee invitations, department management, and append-only audit logs.
 
 ## 8. Complete Technology Stack
@@ -111,7 +113,8 @@ Normalized PostgreSQL schema defined across `supabase/migrations/001_initial_sch
 
 - **Tenant Isolation via RLS:** Every organization-owned table enforces `(select private.is_org_member(organization_id))` in PostgreSQL RLS. Cross-organization reads/writes return zero rows or permission errors.
 - **No Privilege Escalation:** Role authorization reads from `organization_members` (never client-editable `user_metadata`), and only `owner` members can modify roles or invite employees. Owners cannot self-demote or deactivate themselves.
-- **Server-Verified Auth & Middleware:** `src/middleware.ts` validates JWT claims via `supabase.auth.getClaims()`, and Server Components/APIs verify user identity via `supabase.auth.getUser()`.
+- **Server-Verified Auth & Middleware:** `src/middleware.ts` validates JWT claims via `supabase.auth.getClaims()`, and Server Components/APIs verify credentials via per-request `React.cache()` + `getClaims()`.
+- **CSRF & Browser Hardening:** All state-changing API routes enforce same-origin verification (`verifySameOrigin`), strict UUID checks, CSP headers, and `X-Frame-Options: DENY`.
 - **Opaque QR Tokens:** Machine QR routes (`/machine/[qrToken]`) use 128-bit random hex tokens and require authenticated org membership before displaying asset data.
 - **Secure File Uploads:** `/api/uploads/photo` enforces authentication, rate limiting, <= 5 MB file size, MIME allowlist, and binary magic-byte verification into a private Storage bucket accessed via short-lived signed URLs.
 - **CSV Injection & Abuse Protection:** CSV exports neutralize leading `=`, `+`, `-`, `@`, `\t`, `\r` characters; sensitive write endpoints use sliding-window rate limiting and Zod validation.
