@@ -1,6 +1,12 @@
-import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
-import { canManageIncidents, getAuthContext } from "@/lib/auth/context";
+import { canManageIncidents } from "@/lib/auth/context";
+import {
+  apiError,
+  apiOk,
+  parseJsonBody,
+  recordAuditLog,
+  requireApiAuth,
+  validateUuid,
+} from "@/lib/api/handler";
 import { workOrderUpdateSchema } from "@/lib/validation/schemas";
 
 export async function PATCH(
@@ -8,48 +14,39 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const ctx = await getAuthContext();
-  if (!ctx || !ctx.organizationId || !ctx.role) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const idCheck = validateUuid(id, "work order ID");
+  if (!idCheck.ok) return idCheck.response;
 
-  const body = await request.json().catch(() => null);
-  const parsed = workOrderUpdateSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Invalid work order update" },
-      { status: 400 }
-    );
-  }
+  const auth = await requireApiAuth(request, {
+    rateLimitBucket: "work-orders:update",
+    maxRequests: 40,
+  });
+  if (!auth.ok) return auth.response;
 
-  const supabase = await createClient();
-  const { data: current } = await supabase
+  const parsed = await parseJsonBody(request, workOrderUpdateSchema);
+  if (!parsed.ok) return parsed.response;
+
+  const { data: current } = await auth.supabase
     .from("work_orders")
     .select("*")
-    .eq("id", id)
-    .eq("organization_id", ctx.organizationId)
+    .eq("id", idCheck.id)
+    .eq("organization_id", auth.ctx.organizationId)
     .maybeSingle();
 
-  if (!current) {
-    return NextResponse.json({ error: "Work order not found" }, { status: 404 });
-  }
+  if (!current) return apiError("Work order not found", 404);
 
-  const isManager = canManageIncidents(ctx.role);
+  const isManager = canManageIncidents(auth.ctx.role);
   const isAssignedTech =
-    ctx.role === "technician" && current.assigned_to === ctx.userId;
-
+    auth.ctx.role === "technician" && current.assigned_to === auth.ctx.userId;
   if (!isManager && !isAssignedTech) {
-    return NextResponse.json(
-      { error: "Not authorized to update this work order" },
-      { status: 403 }
-    );
+    return apiError("Not authorized to update this work order", 403);
   }
 
   const v = parsed.data;
   if (!isManager && (v.assigned_to !== undefined || v.priority !== undefined)) {
-    return NextResponse.json(
-      { error: "Only owners and supervisors can reassign or reprioritize work orders" },
-      { status: 403 }
+    return apiError(
+      "Only owners and supervisors can reassign or reprioritize work orders",
+      403
     );
   }
 
@@ -71,8 +68,7 @@ export async function PATCH(
       updateFields.started_at = new Date().toISOString();
     }
     if (v.status === "completed") {
-      const completedIso = new Date().toISOString();
-      updateFields.completed_at = completedIso;
+      updateFields.completed_at = new Date().toISOString();
       if (
         v.actual_duration_minutes === undefined &&
         current.actual_duration_minutes === null
@@ -88,31 +84,28 @@ export async function PATCH(
     }
   }
 
-  const { data: updated, error } = await supabase
+  const { data: updated, error } = await auth.supabase
     .from("work_orders")
     .update(updateFields)
-    .eq("id", id)
-    .eq("organization_id", ctx.organizationId)
+    .eq("id", idCheck.id)
+    .eq("organization_id", auth.ctx.organizationId)
     .select("*, machines(id, name, machine_code, factory_location)")
     .single();
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
-  }
+  if (error) return apiError(error.message, 400);
 
-  // Sync linked incident status when work order starts or completes
   if (updated.incident_id && v.status === "in_progress") {
-    await supabase
+    await auth.supabase
       .from("incidents")
       .update({ status: "in_progress" })
       .eq("id", updated.incident_id)
-      .eq("organization_id", ctx.organizationId)
+      .eq("organization_id", auth.ctx.organizationId)
       .in("status", ["reported", "acknowledged", "assigned"]);
   }
 
   if (v.status === "completed") {
     if (updated.incident_id) {
-      await supabase
+      await auth.supabase
         .from("incidents")
         .update({
           status: "resolved",
@@ -120,22 +113,21 @@ export async function PATCH(
             updated.repair_notes || "Resolved via work order completion.",
         })
         .eq("id", updated.incident_id)
-        .eq("organization_id", ctx.organizationId);
+        .eq("organization_id", auth.ctx.organizationId);
     }
 
-    // Notify supervisors/owners of completion
-    const { data: managers } = await supabase
+    const { data: managers } = await auth.supabase
       .from("organization_members")
       .select("user_id")
-      .eq("organization_id", ctx.organizationId)
+      .eq("organization_id", auth.ctx.organizationId)
       .eq("is_active", true)
       .in("role", ["owner", "supervisor"]);
 
     if (managers && managers.length > 0) {
       const rows = managers
-        .filter((m) => m.user_id !== ctx.userId)
+        .filter((m) => m.user_id !== auth.ctx.userId)
         .map((m) => ({
-          organization_id: ctx.organizationId,
+          organization_id: auth.ctx.organizationId,
           user_id: m.user_id,
           type: "work_order_completed",
           title: `Completed ${updated.work_order_number}`,
@@ -145,19 +137,19 @@ export async function PATCH(
           action_url: "/work-orders",
         }));
       if (rows.length > 0) {
-        await supabase.from("notifications").insert(rows);
+        await auth.supabase.from("notifications").insert(rows);
       }
     }
   }
 
-  await supabase.from("audit_logs").insert({
-    organization_id: ctx.organizationId,
-    actor_id: ctx.userId,
+  await recordAuditLog(auth.supabase, {
+    organizationId: auth.ctx.organizationId,
+    actorId: auth.ctx.userId,
     action: "work_order.updated",
-    entity_type: "work_order",
-    entity_id: id,
+    entityType: "work_order",
+    entityId: idCheck.id,
     metadata: updateFields,
   });
 
-  return NextResponse.json({ workOrder: updated });
+  return apiOk({ workOrder: updated });
 }

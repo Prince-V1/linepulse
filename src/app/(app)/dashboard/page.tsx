@@ -13,7 +13,17 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { requireAuthContext } from "@/lib/auth/context";
 import { fetchOrgMembers } from "@/lib/supabase/queries";
-import { computeOperationalMetrics, resolveDateWindow } from "@/lib/analytics/metrics";
+import { syncMaintenanceIfStale } from "@/lib/maintenance/sync";
+import type {
+  IncidentMetricRow,
+  MachineMetricRow,
+  MaintenanceTaskMetricRow,
+  WorkOrderMetricRow,
+} from "@/lib/analytics/metrics";
+import {
+  computeOperationalMetrics,
+  resolveDateWindow,
+} from "@/lib/analytics/metrics";
 import { formatDateTime, formatDuration, formatRelativeTime } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,7 +38,31 @@ import {
   DowntimeTrendChart,
   MachineStatusChart,
 } from "@/components/dashboard/dashboard-charts";
-import type { Incident, Machine, MaintenanceTask, WorkOrder } from "@/types/database";
+
+type DashboardIncidentRow = IncidentMetricRow & {
+  incident_code: string;
+  priority: string;
+  title: string;
+  machines?: {
+    id: string;
+    name: string;
+    machine_code: string;
+    factory_location?: string;
+  } | null;
+};
+
+type DashboardWorkOrderRow = WorkOrderMetricRow & {
+  assigned_to: string | null;
+};
+
+type DashboardPmRow = MaintenanceTaskMetricRow & {
+  task_code: string;
+  completed_at: string | null;
+  updated_at: string;
+  actual_duration_minutes: number | null;
+  machines?: { id: string; name: string; machine_code: string } | null;
+  maintenance_schedules?: { title: string } | null;
+};
 
 export default async function DashboardPage({
   searchParams,
@@ -40,43 +74,45 @@ export default async function DashboardPage({
   const window = resolveDateWindow(params.range, params.from, params.to);
   const supabase = await createClient();
 
-  // Keep preventive maintenance tasks up to date on the server
-  await supabase.rpc("sync_maintenance_tasks", { p_org_id: ctx.organizationId });
+  // Throttled server-side preventive maintenance sync (5-min cooldown per org)
+  await syncMaintenanceIfStale(supabase, ctx.organizationId);
 
   const [machinesRes, incidentsRes, workOrdersRes, pmTasksRes, membersRes] =
     await Promise.all([
       supabase
         .from("machines")
-        .select("*")
+        .select("id, name, machine_code, operational_status, operating_hours_per_day")
         .eq("organization_id", ctx.organizationId)
         .order("name"),
       supabase
         .from("incidents")
-        .select("*, machines(id, name, machine_code, factory_location)")
+        .select(
+          "id, incident_code, machine_id, problem_category, priority, status, title, downtime_started_at, resolved_at, downtime_minutes, created_at, machines(id, name, machine_code, factory_location)"
+        )
         .eq("organization_id", ctx.organizationId)
-        .order("created_at", { ascending: false }),
+        .order("created_at", { ascending: false })
+        .limit(250),
       supabase
         .from("work_orders")
-        .select("*, machines(id, name, machine_code)")
+        .select("id, assigned_to, status, actual_duration_minutes, completed_at, updated_at")
         .eq("organization_id", ctx.organizationId)
-        .order("created_at", { ascending: false }),
+        .order("created_at", { ascending: false })
+        .limit(250),
       supabase
         .from("maintenance_tasks")
-        .select("*, machines(id, name, machine_code), maintenance_schedules(title)")
+        .select(
+          "id, task_code, status, due_at, completed_at, updated_at, actual_duration_minutes, machines(id, name, machine_code), maintenance_schedules(title)"
+        )
         .eq("organization_id", ctx.organizationId)
-        .order("due_at", { ascending: true }),
+        .order("due_at", { ascending: true })
+        .limit(200),
       fetchOrgMembers(supabase, ctx.organizationId),
     ]);
 
-  const machines = (machinesRes.data ?? []) as Machine[];
-  const incidents = (incidentsRes.data ?? []) as Incident[];
-  const workOrders = (workOrdersRes.data ?? []) as WorkOrder[];
-  const pmTasks = (pmTasksRes.data ?? []) as Array<
-    MaintenanceTask & {
-      machines?: { id: string; name: string; machine_code: string } | null;
-      maintenance_schedules?: { title: string } | null;
-    }
-  >;
+  const machines = (machinesRes.data ?? []) as unknown as MachineMetricRow[];
+  const incidents = (incidentsRes.data ?? []) as unknown as DashboardIncidentRow[];
+  const workOrders = (workOrdersRes.data ?? []) as unknown as DashboardWorkOrderRow[];
+  const pmTasks = (pmTasksRes.data ?? []) as unknown as DashboardPmRow[];
   const members = membersRes;
 
   const hourlyLossRate = ctx.settings?.hourly_downtime_loss_rate ?? 450;
@@ -532,7 +568,7 @@ function KpiCard({
             <Icon className="h-3.5 w-3.5" />
           </div>
         </div>
-        <div className="mt-2 text-2xl font-bold tracking-tight text-[#171A1D]">
+        <div className="mt-2 text-2xl font-bold tracking-tight tabular-nums text-[#171A1D]">
           {value}
         </div>
         <div className="mt-0.5 truncate text-[11px] text-[#5C6670]">{sub}</div>

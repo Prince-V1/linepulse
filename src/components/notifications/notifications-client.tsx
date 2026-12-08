@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/layout/empty-state";
+import { AlertsClearedIllustration } from "@/components/illustrations/factory-vectors";
 import { formatRelativeTime } from "@/lib/utils";
 import type { NotificationItem } from "@/types/database";
 
@@ -101,7 +102,7 @@ export function NotificationsClient({
 
       {visible.length === 0 ? (
         <EmptyState
-          icon={Bell}
+          illustration={<AlertsClearedIllustration />}
           title="No notifications"
           description="You are caught up on breakdowns, work order dispatches, and maintenance reminders."
         />

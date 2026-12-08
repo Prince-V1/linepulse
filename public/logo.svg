@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 40" fill="none">
+  <rect x="2" y="4" width="32" height="32" rx="6" fill="#171A1D"/>
+  <rect x="4" y="6" width="28" height="28" rx="4" stroke="#2D353C" stroke-width="1"/>
+  <path d="M7 21h4.5l2.2-6.5 3.6 11 2.4-7 1.8 2.5H29" stroke="#F28B35" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="27.5" cy="11.5" r="2" fill="#23845B"/>
+  <text x="44" y="23" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="700" fill="#171A1D" letter-spacing="-0.3">LinePulse</text>
+  <text x="44" y="33" font-family="Inter, system-ui, sans-serif" font-size="8" font-weight="600" fill="#5C6670" letter-spacing="0.8">INDUSTRIAL CMMS</text>
+</svg>

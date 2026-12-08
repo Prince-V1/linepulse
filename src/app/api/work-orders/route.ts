@@ -1,60 +1,48 @@
-import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
-import { canManageIncidents, getAuthContext } from "@/lib/auth/context";
+import {
+  apiError,
+  apiOk,
+  parseJsonBody,
+  recordAuditLog,
+  requireApiAuth,
+} from "@/lib/api/handler";
 import { workOrderCreateSchema } from "@/lib/validation/schemas";
 
-export async function GET() {
-  const ctx = await getAuthContext();
-  if (!ctx || !ctx.organizationId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export async function GET(request: Request) {
+  const auth = await requireApiAuth(request);
+  if (!auth.ok) return auth.response;
 
-  const supabase = await createClient();
-  const { data, error } = await supabase
+  const { data, error } = await auth.supabase
     .from("work_orders")
     .select("*, machines(id, name, machine_code, factory_location)")
-    .eq("organization_id", ctx.organizationId)
-    .order("created_at", { ascending: false });
+    .eq("organization_id", auth.ctx.organizationId)
+    .order("created_at", { ascending: false })
+    .limit(200);
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
-  }
-  return NextResponse.json({ workOrders: data ?? [] });
+  if (error) return apiError(error.message, 400);
+  return apiOk({ workOrders: data ?? [] });
 }
 
 export async function POST(request: Request) {
-  const ctx = await getAuthContext();
-  if (!ctx || !ctx.organizationId || !ctx.role) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  if (!canManageIncidents(ctx.role)) {
-    return NextResponse.json(
-      { error: "Only owners and supervisors can create work orders" },
-      { status: 403 }
-    );
-  }
+  const auth = await requireApiAuth(request, {
+    roles: ["owner", "supervisor"],
+    rateLimitBucket: "work-orders:create",
+    maxRequests: 30,
+  });
+  if (!auth.ok) return auth.response;
 
-  const body = await request.json().catch(() => null);
-  const parsed = workOrderCreateSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Invalid work order data" },
-      { status: 400 }
-    );
-  }
+  const parsed = await parseJsonBody(request, workOrderCreateSchema);
+  if (!parsed.ok) return parsed.response;
 
   const v = parsed.data;
-  const supabase = await createClient();
-
-  const { data: created, error } = await supabase
+  const { data: created, error } = await auth.supabase
     .from("work_orders")
     .insert({
-      organization_id: ctx.organizationId,
+      organization_id: auth.ctx.organizationId,
       machine_id: v.machine_id,
       incident_id: v.incident_id || null,
       maintenance_task_id: v.maintenance_task_id || null,
       assigned_to: v.assigned_to || null,
-      created_by: ctx.userId,
+      created_by: auth.ctx.userId,
       priority: v.priority,
       status: "open",
       title: v.title,
@@ -65,13 +53,11 @@ export async function POST(request: Request) {
     .select("*, machines(id, name, machine_code, factory_location)")
     .single();
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
-  }
+  if (error) return apiError(error.message, 400);
 
-  if (v.assigned_to && v.assigned_to !== ctx.userId) {
-    await supabase.from("notifications").insert({
-      organization_id: ctx.organizationId,
+  if (v.assigned_to && v.assigned_to !== auth.ctx.userId) {
+    await auth.supabase.from("notifications").insert({
+      organization_id: auth.ctx.organizationId,
       user_id: v.assigned_to,
       type: "work_order_assigned",
       title: `Work Order ${created.work_order_number}`,
@@ -82,17 +68,17 @@ export async function POST(request: Request) {
     });
   }
 
-  await supabase.from("audit_logs").insert({
-    organization_id: ctx.organizationId,
-    actor_id: ctx.userId,
+  await recordAuditLog(auth.supabase, {
+    organizationId: auth.ctx.organizationId,
+    actorId: auth.ctx.userId,
     action: "work_order.created",
-    entity_type: "work_order",
-    entity_id: created.id,
+    entityType: "work_order",
+    entityId: created.id,
     metadata: {
       work_order_number: created.work_order_number,
       priority: created.priority,
     },
   });
 
-  return NextResponse.json({ workOrder: created }, { status: 201 });
+  return apiOk({ workOrder: created }, 201);
 }

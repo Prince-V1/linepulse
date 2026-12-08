@@ -1,10 +1,37 @@
 import { subDays, startOfDay, endOfDay, format, eachDayOfInterval } from "date-fns";
-import type {
-  Incident,
-  Machine,
-  MaintenanceTask,
-  WorkOrder,
-} from "@/types/database";
+
+export type MachineMetricRow = {
+  id: string;
+  name: string;
+  machine_code: string;
+  operational_status: string;
+  operating_hours_per_day: number;
+};
+
+export type IncidentMetricRow = {
+  id: string;
+  machine_id: string;
+  problem_category: string;
+  status: string;
+  downtime_started_at: string;
+  resolved_at: string | null;
+  downtime_minutes: number | null;
+  created_at: string;
+};
+
+export type WorkOrderMetricRow = {
+  id: string;
+  status: string;
+  actual_duration_minutes: number | null;
+  completed_at: string | null;
+  updated_at: string;
+};
+
+export type MaintenanceTaskMetricRow = {
+  id: string;
+  status: string;
+  due_at: string;
+};
 
 export type DateRangePreset = "today" | "7d" | "30d" | "90d" | "custom";
 
@@ -115,7 +142,7 @@ export interface ComputedOperationalMetrics {
 }
 
 export function computeIncidentDowntimeMinutes(
-  incident: Pick<Incident, "downtime_minutes" | "downtime_started_at" | "resolved_at" | "status">,
+  incident: Pick<IncidentMetricRow, "downtime_minutes" | "downtime_started_at" | "resolved_at" | "status">,
   referenceNow: Date = new Date()
 ): number {
   if (
@@ -143,10 +170,10 @@ export function computeIncidentDowntimeMinutes(
 }
 
 export function computeOperationalMetrics(params: {
-  machines: Machine[];
-  incidents: Incident[];
-  workOrders: WorkOrder[];
-  maintenanceTasks: MaintenanceTask[];
+  machines: MachineMetricRow[];
+  incidents: IncidentMetricRow[];
+  workOrders: WorkOrderMetricRow[];
+  maintenanceTasks: MaintenanceTaskMetricRow[];
   hourlyLossRate: number;
   window: DateWindow;
   now?: Date;

@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuthContext } from "@/lib/auth/context";
 import { AppShell } from "@/components/layout/app-shell";
@@ -9,11 +8,8 @@ export default async function ProtectedAppLayout({
   children: React.ReactNode;
 }) {
   const ctx = await requireAuthContext();
-  if (!ctx) {
-    redirect("/login");
-  }
-
   const supabase = await createClient();
+
   const { count: unreadCount } = await supabase
     .from("notifications")
     .select("id", { count: "exact", head: true })

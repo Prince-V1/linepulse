@@ -1,31 +1,6 @@
 import { z } from "zod";
 
-export const loginSchema = z.object({
-  email: z.string().trim().email("Enter a valid work email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-});
-
-export const registerSchema = z.object({
-  fullName: z.string().trim().min(2, "Full name is required").max(100),
-  email: z.string().trim().email("Enter a valid work email address"),
-  password: z
-    .string()
-    .min(8, "Password must be at least 8 characters")
-    .max(128),
-  organizationName: z
-    .string()
-    .trim()
-    .min(2, "Factory / organization name is required")
-    .max(120)
-    .optional()
-    .or(z.literal("")),
-  industry: z.string().trim().max(80).optional(),
-  inviteToken: z.string().trim().optional(),
-});
-
-export const forgotPasswordSchema = z.object({
-  email: z.string().trim().email("Enter a valid email address"),
-});
+export const uuidSchema = z.string().uuid("Invalid resource identifier");
 
 export const machineCreateSchema = z.object({
   name: z.string().trim().min(2, "Machine name is required").max(140),

@@ -1,83 +1,57 @@
-import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
-import { getAuthContext } from "@/lib/auth/context";
+import {
+  apiError,
+  apiOk,
+  parseJsonBody,
+  recordAuditLog,
+  requireApiAuth,
+} from "@/lib/api/handler";
 import { incidentCreateSchema } from "@/lib/validation/schemas";
-import { checkRateLimit } from "@/lib/rate-limit";
 
-export async function GET() {
-  const ctx = await getAuthContext();
-  if (!ctx || !ctx.organizationId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export async function GET(request: Request) {
+  const auth = await requireApiAuth(request);
+  if (!auth.ok) return auth.response;
 
-  const supabase = await createClient();
-  const { data, error } = await supabase
+  const { data, error } = await auth.supabase
     .from("incidents")
     .select("*, machines(id, name, machine_code, factory_location)")
-    .eq("organization_id", ctx.organizationId)
-    .order("created_at", { ascending: false });
+    .eq("organization_id", auth.ctx.organizationId)
+    .order("created_at", { ascending: false })
+    .limit(200);
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
-  }
-
-  return NextResponse.json({ incidents: data ?? [] });
+  if (error) return apiError(error.message, 400);
+  return apiOk({ incidents: data ?? [] });
 }
 
 export async function POST(request: Request) {
-  const ctx = await getAuthContext();
-  if (!ctx || !ctx.organizationId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await requireApiAuth(request, {
+    rateLimitBucket: "incidents:create",
+    maxRequests: 20,
+  });
+  if (!auth.ok) return auth.response;
 
-  const rl = checkRateLimit(`incidents:create:${ctx.userId}`, 20, 60_000);
-  if (!rl.allowed) {
-    return NextResponse.json(
-      { error: "Too many breakdown reports submitted. Please wait briefly." },
-      { status: 429 }
-    );
-  }
-
-  const body = await request.json().catch(() => null);
-  const parsed = incidentCreateSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Invalid breakdown payload" },
-      { status: 400 }
-    );
-  }
+  const parsed = await parseJsonBody(request, incidentCreateSchema);
+  if (!parsed.ok) return parsed.response;
 
   const v = parsed.data;
-  const supabase = await createClient();
-
-  // Verify machine belongs to the user's organization and isn't archived
-  const { data: machine } = await supabase
+  const { data: machine } = await auth.supabase
     .from("machines")
     .select("id, machine_code, name, operational_status")
     .eq("id", v.machine_id)
-    .eq("organization_id", ctx.organizationId)
+    .eq("organization_id", auth.ctx.organizationId)
     .maybeSingle();
 
   if (!machine) {
-    return NextResponse.json(
-      { error: "Machine not found in your factory workspace." },
-      { status: 404 }
-    );
+    return apiError("Machine not found in your factory workspace.", 404);
   }
-
   if (machine.operational_status === "archived") {
-    return NextResponse.json(
-      { error: "Cannot report breakdown on an archived machine." },
-      { status: 400 }
-    );
+    return apiError("Cannot report breakdown on an archived machine.", 400);
   }
 
-  // Prevent duplicate submission within 2 minutes for identical machine + title
   const twoMinutesAgo = new Date(Date.now() - 120_000).toISOString();
-  const { data: duplicate } = await supabase
+  const { data: duplicate } = await auth.supabase
     .from("incidents")
     .select("id, incident_code")
-    .eq("organization_id", ctx.organizationId)
+    .eq("organization_id", auth.ctx.organizationId)
     .eq("machine_id", v.machine_id)
     .eq("title", v.title)
     .gte("created_at", twoMinutesAgo)
@@ -85,21 +59,18 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (duplicate) {
-    return NextResponse.json(
-      {
-        error: `Duplicate report prevented: ${duplicate.incident_code} was just submitted for this machine.`,
-        existingId: duplicate.id,
-      },
-      { status: 409 }
+    return apiError(
+      `Duplicate report prevented: ${duplicate.incident_code} was just submitted for this machine.`,
+      409
     );
   }
 
-  const { data: created, error } = await supabase
+  const { data: created, error } = await auth.supabase
     .from("incidents")
     .insert({
-      organization_id: ctx.organizationId,
+      organization_id: auth.ctx.organizationId,
       machine_id: v.machine_id,
-      reported_by: ctx.userId,
+      reported_by: auth.ctx.userId,
       problem_category: v.problem_category,
       priority: v.priority,
       status: "reported",
@@ -114,18 +85,15 @@ export async function POST(request: Request) {
 
   if (error) {
     if (error.code === "23505") {
-      return NextResponse.json(
-        { error: "Duplicate submission detected." },
-        { status: 409 }
-      );
+      return apiError("Duplicate submission detected.", 409);
     }
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    return apiError(error.message, 400);
   }
 
-  await supabase.from("incident_activity").insert({
-    organization_id: ctx.organizationId,
+  await auth.supabase.from("incident_activity").insert({
+    organization_id: auth.ctx.organizationId,
     incident_id: created.id,
-    actor_id: ctx.userId,
+    actor_id: auth.ctx.userId,
     action_type: "reported",
     to_status: "reported",
     note: `Breakdown reported (${v.priority} · ${v.problem_category}): ${v.title}`,
@@ -133,12 +101,12 @@ export async function POST(request: Request) {
     photo_path: v.fault_photo_path || null,
   });
 
-  await supabase.from("audit_logs").insert({
-    organization_id: ctx.organizationId,
-    actor_id: ctx.userId,
+  await recordAuditLog(auth.supabase, {
+    organizationId: auth.ctx.organizationId,
+    actorId: auth.ctx.userId,
     action: "incident.reported",
-    entity_type: "incident",
-    entity_id: created.id,
+    entityType: "incident",
+    entityId: created.id,
     metadata: {
       incident_code: created.incident_code,
       machine_code: machine.machine_code,
@@ -146,5 +114,5 @@ export async function POST(request: Request) {
     },
   });
 
-  return NextResponse.json({ incident: created }, { status: 201 });
+  return apiOk({ incident: created }, 201);
 }

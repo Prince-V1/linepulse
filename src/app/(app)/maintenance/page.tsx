@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { fetchOrgMembers } from "@/lib/supabase/queries";
 import { requireAuthContext } from "@/lib/auth/context";
+import { syncMaintenanceIfStale } from "@/lib/maintenance/sync";
 import { PageHeader } from "@/components/layout/page-header";
 import { MaintenanceClient } from "@/components/maintenance/maintenance-client";
 import type {
@@ -14,7 +15,7 @@ export default async function MaintenancePage() {
   const ctx = await requireAuthContext();
   const supabase = await createClient();
 
-  await supabase.rpc("sync_maintenance_tasks", { p_org_id: ctx.organizationId });
+  await syncMaintenanceIfStale(supabase, ctx.organizationId);
 
   const [schedulesRes, tasksRes, checklistsRes, machinesRes, technicians] =
     await Promise.all([

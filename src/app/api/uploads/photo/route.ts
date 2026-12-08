@@ -1,8 +1,5 @@
-import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
-import { createClient } from "@/lib/supabase/server";
-import { getAuthContext } from "@/lib/auth/context";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { apiError, apiOk, requireApiAuth } from "@/lib/api/handler";
 
 const MAX_BYTES = 5 * 1024 * 1024; // 5MB
 const ALLOWED_MIME = new Map<string, string>([
@@ -40,54 +37,36 @@ function hasValidImageMagicBytes(buf: Uint8Array, mime: string): boolean {
 }
 
 export async function POST(request: Request) {
-  const ctx = await getAuthContext();
-  if (!ctx || !ctx.organizationId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const rl = checkRateLimit(`upload:${ctx.userId}`, 20, 60_000);
-  if (!rl.allowed) {
-    return NextResponse.json(
-      { error: "Upload rate limit exceeded. Wait a moment." },
-      { status: 429 }
-    );
-  }
+  const auth = await requireApiAuth(request, {
+    rateLimitBucket: "upload:photo",
+    maxRequests: 20,
+  });
+  if (!auth.ok) return auth.response;
 
   const formData = await request.formData().catch(() => null);
   const file = formData?.get("file");
 
   if (!(file instanceof File)) {
-    return NextResponse.json({ error: "Image file is required" }, { status: 400 });
+    return apiError("Image file is required", 400);
   }
 
   const ext = ALLOWED_MIME.get(file.type);
   if (!ext) {
-    return NextResponse.json(
-      { error: "Only JPEG, PNG, and WebP images are permitted." },
-      { status: 400 }
-    );
+    return apiError("Only JPEG, PNG, and WebP images are permitted.", 400);
   }
 
   if (file.size <= 0 || file.size > MAX_BYTES) {
-    return NextResponse.json(
-      { error: "Image size must be between 1 byte and 5 MB." },
-      { status: 400 }
-    );
+    return apiError("Image size must be between 1 byte and 5 MB.", 400);
   }
 
   const arrayBuffer = await file.arrayBuffer();
   const bytes = new Uint8Array(arrayBuffer);
   if (!hasValidImageMagicBytes(bytes, file.type)) {
-    return NextResponse.json(
-      { error: "File contents do not match an allowed image format." },
-      { status: 400 }
-    );
+    return apiError("File contents do not match an allowed image format.", 400);
   }
 
-  const path = `${ctx.organizationId}/${randomUUID()}.${ext}`;
-  const supabase = await createClient();
-
-  const { error: uploadError } = await supabase.storage
+  const path = `${auth.ctx.organizationId}/${randomUUID()}.${ext}`;
+  const { error: uploadError } = await auth.supabase.storage
     .from("fault-photos")
     .upload(path, bytes, {
       contentType: file.type,
@@ -95,18 +74,18 @@ export async function POST(request: Request) {
     });
 
   if (uploadError) {
-    return NextResponse.json({ error: uploadError.message }, { status: 400 });
+    return apiError(uploadError.message, 400);
   }
 
-  const { data: signed } = await supabase.storage
+  const { data: signed } = await auth.supabase.storage
     .from("fault-photos")
     .createSignedUrl(path, 3600);
 
-  return NextResponse.json(
+  return apiOk(
     {
       path,
       signedUrl: signed?.signedUrl ?? null,
     },
-    { status: 201 }
+    201
   );
 }

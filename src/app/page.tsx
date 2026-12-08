@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  Activity,
   AlertTriangle,
   ArrowRight,
   BarChart3,
@@ -12,138 +11,124 @@ import {
   ShieldCheck,
   Wrench,
 } from "lucide-react";
+import { LinePulseLogo } from "@/components/brand/linepulse-logo";
+import { FactoryFloorIllustration } from "@/components/illustrations/factory-vectors";
 
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-[#F5F6F4] text-[#171A1D]">
-      {/* Top Header */}
-      <header className="border-b border-[#D8DDE2] bg-white">
+      {/* Industrial Top Bar */}
+      <header className="sticky top-0 z-20 border-b border-[#D8DDE2] bg-white/95 backdrop-blur-xs">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded bg-[#171A1D] text-[#F28B35]">
-              <Activity className="h-5 w-5 stroke-[2.4]" />
-            </div>
-            <div>
-              <span className="text-base font-bold tracking-tight text-[#171A1D]">
-                LinePulse
-              </span>
-              <span className="ml-2 hidden rounded border border-[#D8DDE2] bg-[#F5F6F4] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#5C6670] sm:inline-block">
-                Industrial CMMS
-              </span>
-            </div>
+          <div className="flex items-center gap-3">
+            <LinePulseLogo size="md" subtitle="INDUSTRIAL CMMS" />
           </div>
+
+          <nav className="hidden items-center gap-6 text-xs font-medium text-[#424B54] md:flex">
+            <Link href="/machines" className="hover:text-[#171A1D]">
+              Machines
+            </Link>
+            <Link href="/incidents" className="hover:text-[#171A1D]">
+              Incidents
+            </Link>
+            <Link href="/work-orders" className="hover:text-[#171A1D]">
+              Work Orders
+            </Link>
+            <Link href="/maintenance" className="hover:text-[#171A1D]">
+              Preventive PM
+            </Link>
+            <Link href="/analytics" className="hover:text-[#171A1D]">
+              Analytics
+            </Link>
+          </nav>
 
           <div className="flex items-center gap-2.5">
             <Link
-              href="/login"
-              className="rounded-md border border-[#D8DDE2] bg-white px-3.5 py-2 text-xs font-semibold text-[#20272D] hover:bg-[#E8ECEF]"
+              href="/scan"
+              className="hidden rounded-md border border-[#D8DDE2] bg-white px-3 py-2 text-xs font-semibold text-[#20272D] hover:bg-[#E8ECEF] sm:inline-flex items-center gap-1.5"
             >
-              Sign In
+              <QrCode className="h-3.5 w-3.5" />
+              QR Scanner
             </Link>
             <Link
-              href="/register"
-              className="rounded-md bg-[#F28B35] px-3.5 py-2 text-xs font-semibold text-[#171A1D] hover:bg-[#e17b24]"
+              href="/dashboard"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#F28B35] px-4 py-2 text-xs font-semibold text-[#171A1D] hover:bg-[#e17b24] transition-colors"
             >
-              Create Factory Workspace
+              Open Operations Console
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Hero Section */}
+      {/* Hero Section with Custom 2D Flat Vector Illustration */}
       <section className="border-b border-[#D8DDE2] bg-[#171A1D] text-white">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:items-center lg:py-20">
-          <div className="lg:col-span-7">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:items-center lg:py-16">
+          <div className="lg:col-span-6">
             <div className="inline-flex items-center gap-2 rounded border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#F28B35]">
-              Smart Factory Operations & Maintenance Platform
+              <span className="h-1.5 w-1.5 rounded-full bg-[#23845B]" />
+              Smart Factory Operations & Maintenance
             </div>
-            <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">
+            <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-5xl leading-[1.12]">
               Every Machine. Every Minute.{" "}
               <span className="text-[#F28B35]">Under Control.</span>
             </h1>
-            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#B6BFC8] sm:text-base">
-              LinePulse unifies machine operators, maintenance technicians,
-              production supervisors, and factory owners in one tenant-isolated
-              CMMS workspace. Scan machine QR codes on the shop floor, dispatch
-              repairs in seconds, schedule preventive maintenance, and measure real
-              MTTR and downtime cost.
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#B6BFC8] sm:text-base">
+              LinePulse connects machine operators, maintenance technicians,
+              supervisors, and plant directors on one unified shop-floor platform.
+              Scan machine QR tags, dispatch repairs in seconds, automate
+              preventive maintenance, and track verified MTTR and downtime cost.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link
-                href="/login"
-                className="inline-flex items-center gap-2 rounded-md bg-[#F28B35] px-5 py-2.5 text-sm font-semibold text-[#171A1D] hover:bg-[#e17b24]"
+                href="/dashboard"
+                className="inline-flex items-center gap-2 rounded-md bg-[#F28B35] px-5 py-2.5 text-sm font-semibold text-[#171A1D] hover:bg-[#e17b24] transition-colors"
               >
-                Sign In to Workspace
+                Enter Plant Workspace
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
-                href="/register"
-                className="inline-flex items-center gap-2 rounded-md border border-white/20 bg-white/5 px-5 py-2.5 text-sm font-medium text-white hover:bg-white/10"
+                href="/incidents?new=1"
+                className="inline-flex items-center gap-2 rounded-md border border-white/20 bg-white/5 px-5 py-2.5 text-sm font-medium text-white hover:bg-white/10 transition-colors"
               >
-                Register Your Factory
+                <AlertTriangle className="h-4 w-4 text-[#F28B35]" />
+                Report Breakdown
               </Link>
+            </div>
+
+            <div className="mt-8 grid grid-cols-3 gap-4 border-t border-white/10 pt-6 text-xs">
+              <div>
+                <div className="font-mono text-lg font-bold text-white">QR Tag</div>
+                <div className="text-[#9AA4AE]">Opaque asset routing</div>
+              </div>
+              <div>
+                <div className="font-mono text-lg font-bold text-white">MTTR / MTBF</div>
+                <div className="text-[#9AA4AE]">Live Postgres telemetry</div>
+              </div>
+              <div>
+                <div className="font-mono text-lg font-bold text-white">RLS Guarded</div>
+                <div className="text-[#9AA4AE]">Tenant-isolated data</div>
+              </div>
             </div>
           </div>
 
-          {/* Operational Loop Summary Card */}
-          <div className="lg:col-span-5">
-            <div className="rounded-md border border-white/15 bg-[#20272D] p-6">
-              <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#9AA4AE]">
-                  Closed-Loop Maintenance Lifecycle
-                </span>
-                <span className="rounded bg-[#23845B]/20 px-2 py-0.5 text-[11px] font-semibold text-[#6BD4A6]">
-                  RLS Isolated
-                </span>
-              </div>
-              <ol className="mt-4 space-y-3.5 text-sm">
-                {[
-                  {
-                    step: "01",
-                    title: "QR Scan & Breakdown Report",
-                    desc: "Operator scans the machine label and logs fault category, priority & photo.",
-                  },
-                  {
-                    step: "02",
-                    title: "Supervisor Triage & Dispatch",
-                    desc: "Automatic status sync, supervisor alerts, and technician work order assignment.",
-                  },
-                  {
-                    step: "03",
-                    title: "Technician Repair & Parts Log",
-                    desc: "Diagnosis notes, spare parts consumed, duration tracking & resolution.",
-                  },
-                  {
-                    step: "04",
-                    title: "Preventive PM & MTTR Analytics",
-                    desc: "Recurring PM checklists, compliance rates, downtime cost & CSV exports.",
-                  },
-                ].map((item) => (
-                  <li key={item.step} className="flex items-start gap-3">
-                    <span className="mt-0.5 rounded bg-[#171A1D] px-2 py-0.5 font-mono text-xs font-bold text-[#F28B35]">
-                      {item.step}
-                    </span>
-                    <div>
-                      <div className="font-semibold text-white">{item.title}</div>
-                      <div className="text-xs text-[#9AA4AE]">{item.desc}</div>
-                    </div>
-                  </li>
-                ))}
-              </ol>
+          <div className="lg:col-span-6">
+            <div className="rounded-md border border-white/10 bg-[#20272D]/50 p-3">
+              <FactoryFloorIllustration />
             </div>
           </div>
         </div>
       </section>
 
-      {/* Capabilities Grid */}
+      {/* Core Operational Modules */}
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
         <div className="mb-8 max-w-2xl">
           <h2 className="text-xl font-bold tracking-tight text-[#171A1D] sm:text-2xl">
-            Built for Real Shop-Floor Execution
+            Closed-Loop Manufacturing Maintenance
           </h2>
           <p className="mt-1.5 text-sm text-[#5C6670]">
-            Every module maps directly to factory floor workflows with strict
-            role-based access control and PostgreSQL Row Level Security.
+            Purpose-built modules engineered for real shop-floor speed, zero clutter,
+            and full database traceability.
           </p>
         </div>
 
@@ -151,42 +136,49 @@ export default function HomePage() {
           {[
             {
               icon: Cpu,
+              href: "/machines",
               title: "Machine Registry & Asset Health",
-              desc: "Track machine codes, serial numbers, departments, maintenance intervals, operator assignments, and real-time operational status.",
+              desc: "Track machine codes, serial numbers, departments, maintenance intervals, staff assignments, and live operational state.",
             },
             {
               icon: QrCode,
+              href: "/scan",
               title: "Shop-Floor QR Labels & Scanner",
-              desc: "Generate printable QR asset tags with opaque tokens. Operators scan via mobile camera to inspect specs or report breakdowns instantly.",
+              desc: "Printable asset tags backed by 128-bit opaque tokens. Scan via mobile camera to inspect machine specs or report faults.",
             },
             {
               icon: AlertTriangle,
+              href: "/incidents",
               title: "Structured Incident Lifecycle",
-              desc: "Full workflow from Reported → Acknowledged → Assigned → In Progress → Resolved → Closed with immutable timestamped activity logs.",
+              desc: "Transition breakdowns cleanly from Reported → Acknowledged → Assigned → In Progress → Resolved → Closed.",
             },
             {
               icon: ClipboardList,
+              href: "/work-orders",
               title: "Work Orders & Spare Parts",
-              desc: "Convert breakdowns or PM tasks into technician work orders. Log estimated vs actual repair durations and spare parts used.",
+              desc: "Dispatch repair jobs, log estimated vs. actual repair durations, and track spare part quantities and costs.",
             },
             {
               icon: CalendarCheck,
+              href: "/maintenance",
               title: "Preventive Maintenance Engine",
-              desc: "Configure daily, weekly, monthly, or custom schedules with mandatory inspection checklists and server-side task generation.",
+              desc: "Database-driven recurring schedules with mandatory inspection checklists and overdue compliance tracking.",
             },
             {
               icon: BarChart3,
+              href: "/analytics",
               title: "Downtime & MTTR Analytics",
-              desc: "Real database-backed MTTR, MTBF (when operating-time records allow), maintenance compliance, recurring failure analysis, and CSV exports.",
+              desc: "Real database-computed MTTR, MTBF, recurring failure clusters, downtime cost estimates, and CSV exports.",
             },
           ].map((feat) => {
             const Icon = feat.icon;
             return (
-              <div
+              <Link
                 key={feat.title}
-                className="rounded-md border border-[#D8DDE2] bg-white p-5"
+                href={feat.href}
+                className="group rounded-md border border-[#D8DDE2] bg-white p-5 transition-colors hover:border-[#F28B35]"
               >
-                <div className="flex h-9 w-9 items-center justify-center rounded bg-[#E8ECEF] text-[#20272D]">
+                <div className="flex h-9 w-9 items-center justify-center rounded bg-[#E8ECEF] text-[#20272D] group-hover:bg-[#F28B35]/15 group-hover:text-[#9B4D0D] transition-colors">
                   <Icon className="h-4.5 w-4.5" />
                 </div>
                 <h3 className="mt-3.5 text-sm font-semibold text-[#171A1D]">
@@ -195,22 +187,22 @@ export default function HomePage() {
                 <p className="mt-1.5 text-xs leading-relaxed text-[#5C6670]">
                   {feat.desc}
                 </p>
-              </div>
+              </Link>
             );
           })}
         </div>
       </section>
 
-      {/* Role Matrix */}
+      {/* Role Architecture Strip */}
       <section className="border-t border-[#D8DDE2] bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
-          <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+          <div className="mb-7 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 className="text-xl font-bold tracking-tight text-[#171A1D]">
-                Four Dedicated Industrial Roles
+              <h2 className="text-lg font-bold tracking-tight text-[#171A1D]">
+                Four Specialized Plant Roles
               </h2>
-              <p className="mt-1 text-xs text-[#5C6670] sm:text-sm">
-                Enforced both in Next.js server handlers and Supabase PostgreSQL RLS policies.
+              <p className="mt-1 text-xs text-[#5C6670]">
+                Enforced via server-side RBAC and PostgreSQL Row Level Security policies.
               </p>
             </div>
             <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#23845B]">
@@ -224,37 +216,33 @@ export default function HomePage() {
               {
                 role: "Factory Owner",
                 items: [
-                  "Full plant overview & audit logs",
-                  "Manage employees & role permissions",
-                  "Configure downtime hourly cost rate",
-                  "Access all analytics & CSV reports",
+                  "Plant-wide oversight & audit logs",
+                  "Team roles & department structure",
+                  "Downtime cost rate configuration",
                 ],
               },
               {
                 role: "Production Supervisor",
                 items: [
-                  "Review breakdown reports & alerts",
-                  "Assign technicians & set priorities",
-                  "Create work orders & PM schedules",
-                  "Monitor operational KPIs",
+                  "Triage incoming fault reports",
+                  "Assign technicians & priorities",
+                  "Create work orders & PM plans",
                 ],
               },
               {
                 role: "Maintenance Technician",
                 items: [
-                  "Accept assigned work orders",
-                  "Record diagnosis & repair notes",
-                  "Log spare parts & upload photos",
-                  "Complete PM inspection checklists",
+                  "Accept & execute work orders",
+                  "Log root cause & spare parts",
+                  "Complete PM checklists",
                 ],
               },
               {
                 role: "Machine Operator",
                 items: [
-                  "Scan machine QR codes on floor",
-                  "Submit fast breakdown reports",
-                  "Attach fault photographs",
-                  "Track status of reported issues",
+                  "Scan QR tags on the floor",
+                  "Report faults with photographs",
+                  "Track breakdown resolution",
                 ],
               },
             ].map((card) => (

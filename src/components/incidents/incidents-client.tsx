@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/table";
 import { IncidentStatusBadge, PriorityBadge } from "@/components/ui/status-badge";
 import { EmptyState } from "@/components/layout/empty-state";
+import { ClearOperationsIllustration } from "@/components/illustrations/factory-vectors";
 import { formatDateTime, formatDuration } from "@/lib/utils";
 import type { Incident, Machine } from "@/types/database";
 
@@ -390,7 +391,7 @@ export function IncidentsClient({
 
       {filtered.length === 0 ? (
         <EmptyState
-          icon={AlertTriangle}
+          illustration={<ClearOperationsIllustration />}
           title="No incidents in this view"
           description="All clear, or adjust your status and priority filters."
         />

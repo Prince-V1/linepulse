@@ -1,48 +1,50 @@
-import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
-import { canManageIncidents, getAuthContext } from "@/lib/auth/context";
+import { canManageIncidents } from "@/lib/auth/context";
+import {
+  apiError,
+  apiOk,
+  recordAuditLog,
+  requireApiAuth,
+} from "@/lib/api/handler";
+import { syncMaintenanceIfStale } from "@/lib/maintenance/sync";
 import { maintenanceScheduleCreateSchema } from "@/lib/validation/schemas";
 
 export async function POST(request: Request) {
-  const ctx = await getAuthContext();
-  if (!ctx || !ctx.organizationId || !ctx.role) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await requireApiAuth(request, {
+    rateLimitBucket: "maintenance:write",
+    maxRequests: 25,
+  });
+  if (!auth.ok) return auth.response;
 
   const body = await request.json().catch(() => null);
-  const supabase = await createClient();
-
-  // Optional sync trigger
-  if (body && body.action === "sync") {
-    const { data: count, error } = await supabase.rpc("sync_maintenance_tasks", {
-      p_org_id: ctx.organizationId,
-    });
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
-    return NextResponse.json({ generatedCount: count ?? 0 });
+  if (body && typeof body === "object" && "action" in body && body.action === "sync") {
+    const generatedCount = await syncMaintenanceIfStale(
+      auth.supabase,
+      auth.ctx.organizationId,
+      true
+    );
+    return apiOk({ generatedCount });
   }
 
-  if (!canManageIncidents(ctx.role)) {
-    return NextResponse.json(
-      { error: "Only owners and supervisors can create maintenance schedules" },
-      { status: 403 }
+  if (!canManageIncidents(auth.ctx.role)) {
+    return apiError(
+      "Only owners and supervisors can create maintenance schedules",
+      403
     );
   }
 
   const parsed = maintenanceScheduleCreateSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Invalid maintenance schedule" },
-      { status: 400 }
+    return apiError(
+      parsed.error.issues[0]?.message ?? "Invalid maintenance schedule",
+      400
     );
   }
 
   const v = parsed.data;
-  const { data: schedule, error } = await supabase
+  const { data: schedule, error } = await auth.supabase
     .from("maintenance_schedules")
     .insert({
-      organization_id: ctx.organizationId,
+      organization_id: auth.ctx.organizationId,
       machine_id: v.machine_id,
       assigned_to: v.assigned_to || null,
       title: v.title,
@@ -51,38 +53,35 @@ export async function POST(request: Request) {
       interval_days: v.interval_days,
       estimated_duration_minutes: v.estimated_duration_minutes,
       next_due_at: new Date(v.next_due_at).toISOString(),
-      created_by: ctx.userId,
+      created_by: auth.ctx.userId,
     })
     .select("*")
     .single();
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
-  }
+  if (error) return apiError(error.message, 400);
 
   if (v.checklist_items.length > 0) {
     const checklistRows = v.checklist_items.map((item, idx) => ({
-      organization_id: ctx.organizationId!,
+      organization_id: auth.ctx.organizationId,
       schedule_id: schedule.id,
       item_order: idx + 1,
       step_title: item.step_title,
       instructions: item.instructions,
       is_required: item.is_required,
     }));
-    await supabase.from("maintenance_checklists").insert(checklistRows);
+    await auth.supabase.from("maintenance_checklists").insert(checklistRows);
   }
 
-  // Also run DB recurrence sync so tasks within 14 days appear immediately
-  await supabase.rpc("sync_maintenance_tasks", { p_org_id: ctx.organizationId });
+  await syncMaintenanceIfStale(auth.supabase, auth.ctx.organizationId, true);
 
-  await supabase.from("audit_logs").insert({
-    organization_id: ctx.organizationId,
-    actor_id: ctx.userId,
+  await recordAuditLog(auth.supabase, {
+    organizationId: auth.ctx.organizationId,
+    actorId: auth.ctx.userId,
     action: "maintenance_schedule.created",
-    entity_type: "maintenance_schedule",
-    entity_id: schedule.id,
+    entityType: "maintenance_schedule",
+    entityId: schedule.id,
     metadata: { title: schedule.title, frequency: schedule.frequency },
   });
 
-  return NextResponse.json({ schedule }, { status: 201 });
+  return apiOk({ schedule }, 201);
 }

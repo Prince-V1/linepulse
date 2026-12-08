@@ -15,6 +15,10 @@ import { requireRole } from "@/lib/auth/context";
 import {
   computeOperationalMetrics,
   resolveDateWindow,
+  type IncidentMetricRow,
+  type MachineMetricRow,
+  type MaintenanceTaskMetricRow,
+  type WorkOrderMetricRow,
 } from "@/lib/analytics/metrics";
 import { formatCurrency, formatDuration } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
@@ -36,7 +40,10 @@ import {
   IncidentFrequencyChart,
   MachineDowntimeBarChart,
 } from "@/components/analytics/analytics-charts";
-import type { Incident, Machine, MaintenanceTask, WorkOrder } from "@/types/database";
+
+type AnalyticsIncidentRow = IncidentMetricRow & {
+  incident_code: string;
+};
 
 export default async function AnalyticsPage({
   searchParams,
@@ -49,19 +56,33 @@ export default async function AnalyticsPage({
   const supabase = await createClient();
 
   const [machinesRes, incidentsRes, workOrdersRes, pmTasksRes] = await Promise.all([
-    supabase.from("machines").select("*").eq("organization_id", ctx.organizationId),
-    supabase.from("incidents").select("*").eq("organization_id", ctx.organizationId),
-    supabase.from("work_orders").select("*").eq("organization_id", ctx.organizationId),
+    supabase
+      .from("machines")
+      .select("id, name, machine_code, operational_status, operating_hours_per_day")
+      .eq("organization_id", ctx.organizationId),
+    supabase
+      .from("incidents")
+      .select("id, incident_code, machine_id, problem_category, status, downtime_started_at, resolved_at, downtime_minutes, created_at")
+      .eq("organization_id", ctx.organizationId)
+      .gte("downtime_started_at", window.from.toISOString())
+      .lte("downtime_started_at", window.to.toISOString()),
+    supabase
+      .from("work_orders")
+      .select("id, status, actual_duration_minutes, completed_at, updated_at")
+      .eq("organization_id", ctx.organizationId)
+      .gte("created_at", window.from.toISOString()),
     supabase
       .from("maintenance_tasks")
-      .select("*")
-      .eq("organization_id", ctx.organizationId),
+      .select("id, status, due_at")
+      .eq("organization_id", ctx.organizationId)
+      .gte("due_at", window.from.toISOString())
+      .lte("due_at", window.to.toISOString()),
   ]);
 
-  const machines = (machinesRes.data ?? []) as Machine[];
-  const incidents = (incidentsRes.data ?? []) as Incident[];
-  const workOrders = (workOrdersRes.data ?? []) as WorkOrder[];
-  const pmTasks = (pmTasksRes.data ?? []) as MaintenanceTask[];
+  const machines = (machinesRes.data ?? []) as unknown as MachineMetricRow[];
+  const incidents = (incidentsRes.data ?? []) as unknown as AnalyticsIncidentRow[];
+  const workOrders = (workOrdersRes.data ?? []) as unknown as WorkOrderMetricRow[];
+  const pmTasks = (pmTasksRes.data ?? []) as unknown as MaintenanceTaskMetricRow[];
 
   const hourlyLossRate = ctx.settings?.hourly_downtime_loss_rate ?? 450;
   const currency = ctx.settings?.currency_code ?? "USD";

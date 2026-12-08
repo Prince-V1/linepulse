@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/table";
 import { MaintenanceStatusBadge } from "@/components/ui/status-badge";
 import { EmptyState } from "@/components/layout/empty-state";
+import { PreventiveScheduleIllustration } from "@/components/illustrations/factory-vectors";
 import { formatDateTime, formatDuration } from "@/lib/utils";
 import type {
   Machine,
@@ -514,7 +515,7 @@ export function MaintenanceClient({
       {tab === "tasks" ? (
         filteredTasks.length === 0 ? (
           <EmptyState
-            icon={CalendarClock}
+            illustration={<PreventiveScheduleIllustration />}
             title="No preventive maintenance tasks in this filter"
             description="Create a recurring maintenance schedule or click Sync Recurrence."
           />
@@ -629,7 +630,7 @@ export function MaintenanceClient({
         )
       ) : schedules.length === 0 ? (
         <EmptyState
-          icon={CalendarClock}
+          illustration={<PreventiveScheduleIllustration />}
           title="No recurring schedules configured"
           description="Create a daily, weekly, monthly, or custom preventive maintenance plan."
         />

@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Activity,
   AlertTriangle,
   BarChart3,
   Bell,
@@ -13,7 +12,6 @@ import {
   Cpu,
   FileSpreadsheet,
   LayoutDashboard,
-  LogOut,
   Menu,
   QrCode,
   Search,
@@ -24,8 +22,8 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { LinePulseLogo } from "@/components/brand/linepulse-logo";
 import { RoleBadge } from "@/components/ui/status-badge";
 import type { UserRole } from "@/types/database";
 
@@ -107,7 +105,6 @@ export function AppShell({
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [signingOut, setSigningOut] = useState(false);
 
   const visiblePrimary = PRIMARY_NAV.filter(
     (item) => !item.roles || item.roles.includes(role)
@@ -116,21 +113,14 @@ export function AppShell({
     (item) => !item.roles || item.roles.includes(role)
   );
 
-  async function handleSignOut() {
-    setSigningOut(true);
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/login");
-    router.refresh();
-  }
-
   function handleGlobalSearch(e: React.FormEvent) {
     e.preventDefault();
     const q = searchQuery.trim();
     if (!q) return;
-    if (q.toUpperCase().startsWith("INC-")) {
+    const upper = q.toUpperCase();
+    if (upper.startsWith("INC-")) {
       router.push(`/incidents?q=${encodeURIComponent(q)}`);
-    } else if (q.toUpperCase().startsWith("WO-")) {
+    } else if (upper.startsWith("WO-")) {
       router.push(`/work-orders?q=${encodeURIComponent(q)}`);
     } else {
       router.push(`/machines?q=${encodeURIComponent(q)}`);
@@ -147,18 +137,10 @@ export function AppShell({
     <div className="min-h-screen bg-[#F5F6F4] text-[#171A1D]">
       {/* Desktop Fixed Left Sidebar */}
       <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-[#171A1D] text-[#E8ECEF] lg:flex">
-        <div className="flex h-14 items-center gap-2.5 border-b border-white/10 px-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded bg-[#F28B35] text-[#171A1D]">
-            <Activity className="h-4.5 w-4.5 stroke-[2.4]" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-sm font-bold tracking-tight text-white">
-              LinePulse
-            </div>
-            <div className="truncate text-[11px] text-[#9AA4AE]">
-              {organizationName}
-            </div>
-          </div>
+        <div className="flex h-14 items-center border-b border-white/10 px-4">
+          <Link href="/" className="min-w-0">
+            <LinePulseLogo size="md" theme="dark" subtitle={organizationName} />
+          </Link>
         </div>
 
         <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
@@ -224,7 +206,7 @@ export function AppShell({
                         <span className="truncate">{item.label}</span>
                       </span>
                       {item.href === "/notifications" && unreadNotifications > 0 ? (
-                        <span className="rounded-full bg-[#F28B35] px-1.5 py-0.5 text-[10px] font-bold text-[#171A1D]">
+                        <span className="rounded-full bg-[#F28B35] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#171A1D]">
                           {unreadNotifications > 99 ? "99+" : unreadNotifications}
                         </span>
                       ) : null}
@@ -237,29 +219,18 @@ export function AppShell({
         </nav>
 
         <div className="border-t border-white/10 p-3">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="truncate text-xs font-medium text-white">
-                {userFullName || userEmail}
-              </div>
-              <div className="truncate text-[11px] text-[#8A95A0]">
-                {userEmail}
-              </div>
+          <Link
+            href="/profile"
+            className="block rounded-md p-1.5 transition-colors hover:bg-white/5"
+          >
+            <div className="truncate text-xs font-medium text-white">
+              {userFullName || userEmail}
             </div>
-          </div>
-          <div className="flex items-center justify-between gap-2">
+            <div className="truncate text-[11px] text-[#8A95A0] mb-2">
+              {userEmail}
+            </div>
             <RoleBadge role={role} />
-            <button
-              type="button"
-              onClick={handleSignOut}
-              disabled={signingOut}
-              className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-[#B6BFC8] hover:bg-white/10 hover:text-white cursor-pointer"
-              title="Sign out"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Exit</span>
-            </button>
-          </div>
+          </Link>
         </div>
       </aside>
 
@@ -277,14 +248,8 @@ export function AppShell({
               <Menu className="h-4 w-4" />
             </button>
 
-            <Link
-              href="/dashboard"
-              className="flex items-center gap-2 font-bold text-[#171A1D] lg:hidden"
-            >
-              <span className="flex h-7 w-7 items-center justify-center rounded bg-[#F28B35] text-[#171A1D]">
-                <Activity className="h-4 w-4" />
-              </span>
-              <span className="text-sm">LinePulse</span>
+            <Link href="/dashboard" className="lg:hidden">
+              <LinePulseLogo size="sm" />
             </Link>
 
             <form
@@ -306,7 +271,7 @@ export function AppShell({
           <div className="flex items-center gap-2">
             <Link
               href="/incidents?new=1"
-              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#F28B35] px-3 text-xs font-semibold text-[#171A1D] hover:bg-[#e17b24]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#F28B35] px-3 text-xs font-semibold text-[#171A1D] hover:bg-[#e17b24] transition-colors"
             >
               <AlertTriangle className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Report Breakdown</span>
@@ -315,7 +280,7 @@ export function AppShell({
 
             <Link
               href="/scan"
-              className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-md border border-[#D8DDE2] bg-white px-2.5 text-xs font-medium text-[#20272D] hover:bg-[#E8ECEF]"
+              className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-md border border-[#D8DDE2] bg-white px-2.5 text-xs font-medium text-[#20272D] hover:bg-[#E8ECEF] transition-colors"
             >
               <QrCode className="h-3.5 w-3.5" />
               <span>Scan</span>
@@ -323,12 +288,12 @@ export function AppShell({
 
             <Link
               href="/notifications"
-              className="relative inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#D8DDE2] bg-white text-[#20272D] hover:bg-[#E8ECEF]"
+              className="relative inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#D8DDE2] bg-white text-[#20272D] hover:bg-[#E8ECEF] transition-colors"
               aria-label="Notifications"
             >
               <Bell className="h-4 w-4" />
               {unreadNotifications > 0 ? (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D84D4D] px-1 text-[10px] font-bold text-white">
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D84D4D] px-1 font-mono text-[10px] font-bold text-white">
                   {unreadNotifications > 9 ? "9+" : unreadNotifications}
                 </span>
               ) : null}
@@ -381,12 +346,7 @@ export function AppShell({
           />
           <div className="relative z-10 flex w-72 max-w-[85vw] flex-col bg-[#171A1D] text-[#E8ECEF]">
             <div className="flex h-14 items-center justify-between border-b border-white/10 px-4">
-              <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded bg-[#F28B35] text-[#171A1D]">
-                  <Activity className="h-4 w-4" />
-                </div>
-                <span className="text-sm font-bold text-white">LinePulse</span>
-              </div>
+              <LinePulseLogo size="sm" theme="dark" />
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
@@ -399,7 +359,9 @@ export function AppShell({
             <div className="flex-1 overflow-y-auto px-3 py-4 space-y-4">
               <div className="px-2">
                 <div className="text-xs font-medium text-white">{userFullName}</div>
-                <div className="text-[11px] text-[#9AA4AE] mb-2">{organizationName}</div>
+                <div className="text-[11px] text-[#9AA4AE] mb-2">
+                  {organizationName}
+                </div>
                 <RoleBadge role={role} />
               </div>
               <ul className="space-y-1">
@@ -425,16 +387,6 @@ export function AppShell({
                   );
                 })}
               </ul>
-            </div>
-            <div className="border-t border-white/10 p-3">
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="flex w-full items-center justify-center gap-2 rounded-md border border-white/15 py-2 text-xs font-medium text-white hover:bg-white/10"
-              >
-                <LogOut className="h-4 w-4" />
-                <span>Sign Out</span>
-              </button>
             </div>
           </div>
         </div>

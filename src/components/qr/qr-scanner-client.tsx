@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { QrTagScannerIllustration } from "@/components/illustrations/factory-vectors";
 
 export function QrScannerClient() {
   const router = useRouter();
@@ -120,9 +121,14 @@ export function QrScannerClient() {
         <CardContent className="space-y-4">
           <div
             id="linepulse-qr-reader"
-            className="min-h-[260px] w-full overflow-hidden rounded-md border border-[#D8DDE2] bg-[#171A1D] flex items-center justify-center text-xs text-[#9AA4AE]"
+            className="min-h-[260px] w-full overflow-hidden rounded-md border border-[#D8DDE2] bg-[#171A1D] flex flex-col items-center justify-center gap-3 text-xs text-[#9AA4AE]"
           >
-            {!scanning ? "Camera preview idle" : null}
+            {!scanning ? (
+              <>
+                <QrTagScannerIllustration />
+                <span>Camera preview idle — tap Start Camera Scanner below</span>
+              </>
+            ) : null}
           </div>
 
           {cameraError ? (

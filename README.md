@@ -150,18 +150,18 @@ See [.env.example](.env.example):
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public | Supabase publishable API key (`sb_publishable_...`) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public | Legacy Supabase anon key (compatibility fallback) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only (Optional) | Enables instant admin user provisioning without invite links |
-| `NEXT_PUBLIC_APP_URL` | Public | Canonical application URL (e.g. `https://linepulse-three.vercel.app`) |
-| `GEMINI_API_KEY` | Server-only (Optional) | Reserved for optional external AI maintenance summarization |
+| `LINEPULSE_WORKSPACE_EMAIL` | Server-only | Workspace account email used by server middleware for direct access |
+| `LINEPULSE_WORKSPACE_PASSWORD` | Server-only | Workspace account password used by server middleware for direct access |
+| `NEXT_PUBLIC_APP_URL` | Public | Canonical application URL (e.g. `http://localhost:3000`) |
 
 ## 14. Deployment Instructions
 
 1. Push the `main` branch to GitHub (`Prince-V1/linepulse`).
 2. Provision a Supabase Cloud project and run migrations `001`–`004` from `supabase/migrations/`.
-3. *(Optional for Google OAuth)* In **Supabase Dashboard → Authentication → Providers → Google**, enable Google OAuth with your Google Cloud OAuth Client ID and Client Secret, and add `https://linepulse-three.vercel.app/auth/callback` under **Authentication → URL Configuration → Redirect URLs**.
-4. Import or link the repository in Vercel (`vercel link`).
-5. Configure the environment variables listed above in Vercel Project Settings (`Production`).
-6. Deploy with `vercel --prod`.
-7. Verify `/api/health` returns `{"status":"ok","database":"connected"}` and test login + RLS isolation on the live URL.
+3. Import or link the repository in Vercel (`vercel link`).
+4. Configure the environment variables listed above in Vercel Project Settings (`Production`).
+5. Deploy with `vercel --prod`.
+6. Verify `/api/health` returns `{"status":"ok","database":"connected"}` and test RLS isolation on the live URL.
 
 ## 15. Public Live Application URL
 
@@ -173,19 +173,10 @@ https://github.com/Prince-V1/linepulse
 
 ## 17. Access & Evaluation Instructions
 
-1. Register a new factory workspace at https://linepulse-three.vercel.app/register (or sign in via Google OAuth once enabled in Supabase Auth Providers).
-2. Invite operators, maintenance technicians, and supervisors from **Admin Console → Team & Roles** (`/admin/users`) to evaluate role-based permissions across the organization.
+1. Open the home screen (`/`) and click **Enter Plant Workspace** (`/dashboard`) to access the full CMMS platform directly with zero login or signup friction.
+2. All database operations persist live to Supabase PostgreSQL (`Apex Precision Manufacturing`) with Row Level Security, input validation, rate limiting, and audit logging.
 
-Sample plant credentials (Apex Precision Manufacturing) for hackathon evaluation sign-in at https://linepulse-three.vercel.app/login:
-
-| Role | Email | Password | Capabilities |
-|---|---|---|---|
-| Factory Owner | `owner.demo@linepulse.app` | `LinePulseDemo!2026` | Full plant overview, admin users, audit logs, settings, analytics |
-| Production Supervisor | `supervisor.demo@linepulse.app` | `LinePulseDemo!2026` | Triage incidents, assign technicians, create work orders & PM schedules |
-| Maintenance Technician | `tech.demo@linepulse.app` | `LinePulseDemo!2026` | Accept work orders, log spare parts, record diagnosis, complete PM checklists |
-| Machine Operator | `operator.demo@linepulse.app` | `LinePulseDemo!2026` | Scan QR labels, report breakdowns with photos, track incident status |
-
-> Each registered organization is isolated from all other organizations via PostgreSQL Row Level Security.
+> Each organization is isolated from all other organizations via PostgreSQL Row Level Security.
 
 ## 18. Assumptions & Known Limitations
 

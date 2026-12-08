@@ -148,10 +148,9 @@ export function AdminUsersClient({
     toast.success(isActive ? "Member activated" : "Member deactivated");
   }
 
-  function copyInviteUrl(token: string) {
-    const url = `${window.location.origin}/register?invite=${token}`;
-    navigator.clipboard.writeText(url);
-    toast.success("Invite link copied to clipboard");
+  function copyInviteToken(token: string) {
+    navigator.clipboard.writeText(token);
+    toast.success("Invitation token copied to clipboard");
   }
 
   return (
@@ -359,10 +358,10 @@ export function AdminUsersClient({
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => copyInviteUrl(inv.invite_token)}
+                    onClick={() => copyInviteToken(inv.invite_token)}
                   >
                     <Copy className="h-3.5 w-3.5" />
-                    Copy Join Link
+                    Copy Invite Token
                   </Button>
                 </div>
               ))}

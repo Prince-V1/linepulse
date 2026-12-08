@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/table";
 import { MachineStatusBadge } from "@/components/ui/status-badge";
 import { EmptyState } from "@/components/layout/empty-state";
+import { AssetBlueprintIllustration } from "@/components/illustrations/factory-vectors";
 import type { Department, Machine } from "@/types/database";
 
 interface MachinesClientProps {
@@ -417,7 +418,7 @@ export function MachinesClient({
       {/* Results */}
       {filtered.length === 0 ? (
         <EmptyState
-          icon={Cpu}
+          illustration={<AssetBlueprintIllustration />}
           title="No machines match your filters"
           description="Try clearing the search query or register a new factory machine."
         />

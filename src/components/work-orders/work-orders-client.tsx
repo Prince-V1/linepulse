@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/table";
 import { PriorityBadge, WorkOrderStatusBadge } from "@/components/ui/status-badge";
 import { EmptyState } from "@/components/layout/empty-state";
+import { ClearOperationsIllustration } from "@/components/illustrations/factory-vectors";
 import { formatCurrency, formatDateTime, formatDuration } from "@/lib/utils";
 import type { Machine, UserRole, WorkOrder, WorkOrderPart } from "@/types/database";
 
@@ -442,7 +443,7 @@ export function WorkOrdersClient({
 
       {filtered.length === 0 ? (
         <EmptyState
-          icon={ClipboardList}
+          illustration={<ClearOperationsIllustration />}
           title="No work orders found"
           description="Adjust your filters or create a new maintenance work order."
         />

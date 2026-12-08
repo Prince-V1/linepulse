@@ -1,7 +1,12 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
-import { canManageMachines, getAuthContext } from "@/lib/auth/context";
+import {
+  apiError,
+  apiOk,
+  parseJsonBody,
+  recordAuditLog,
+  requireApiAuth,
+  validateUuid,
+} from "@/lib/api/handler";
 import { machineUpdateSchema } from "@/lib/validation/schemas";
 
 const assignSchema = z.object({
@@ -22,80 +27,76 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const ctx = await getAuthContext();
-  if (!ctx || !ctx.organizationId || !ctx.role) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  if (!canManageMachines(ctx.role)) {
-    return NextResponse.json(
-      { error: "Only owners and supervisors can update machines" },
-      { status: 403 }
-    );
-  }
+  const idCheck = validateUuid(id, "machine ID");
+  if (!idCheck.ok) return idCheck.response;
+
+  const auth = await requireApiAuth(request, {
+    roles: ["owner", "supervisor"],
+    rateLimitBucket: "machines:update",
+    maxRequests: 40,
+  });
+  if (!auth.ok) return auth.response;
 
   const body = await request.json().catch(() => null);
-  const supabase = await createClient();
+  if (!body || typeof body !== "object") {
+    return apiError("Invalid JSON request body", 400);
+  }
 
-  // Check if this is an operator/technician assignment update
-  if (body && Array.isArray(body.assignments)) {
+  // Handle operator/technician assignment updates
+  if ("assignments" in body && Array.isArray(body.assignments)) {
     const parsedAssign = assignSchema.safeParse(body);
     if (!parsedAssign.success) {
-      return NextResponse.json(
-        { error: "Invalid operator assignments payload" },
-        { status: 400 }
-      );
+      return apiError("Invalid operator assignments payload", 400);
     }
 
-    const { data: existingMachine } = await supabase
+    const { data: existingMachine } = await auth.supabase
       .from("machines")
       .select("id")
-      .eq("id", id)
-      .eq("organization_id", ctx.organizationId)
+      .eq("id", idCheck.id)
+      .eq("organization_id", auth.ctx.organizationId)
       .maybeSingle();
 
     if (!existingMachine) {
-      return NextResponse.json({ error: "Machine not found" }, { status: 404 });
+      return apiError("Machine not found", 404);
     }
 
-    await supabase
+    await auth.supabase
       .from("machine_assignments")
       .delete()
-      .eq("machine_id", id)
-      .eq("organization_id", ctx.organizationId);
+      .eq("machine_id", idCheck.id)
+      .eq("organization_id", auth.ctx.organizationId);
 
     if (parsedAssign.data.assignments.length > 0) {
       const rows = parsedAssign.data.assignments.map((a) => ({
-        organization_id: ctx.organizationId!,
-        machine_id: id,
+        organization_id: auth.ctx.organizationId,
+        machine_id: idCheck.id,
         user_id: a.user_id,
         assignment_type: a.assignment_type,
-        assigned_by: ctx.userId,
+        assigned_by: auth.ctx.userId,
       }));
-      const { error: insErr } = await supabase
+      const { error: insErr } = await auth.supabase
         .from("machine_assignments")
         .insert(rows);
-      if (insErr) {
-        return NextResponse.json({ error: insErr.message }, { status: 400 });
-      }
+      if (insErr) return apiError(insErr.message, 400);
     }
 
-    await supabase.from("audit_logs").insert({
-      organization_id: ctx.organizationId,
-      actor_id: ctx.userId,
+    await recordAuditLog(auth.supabase, {
+      organizationId: auth.ctx.organizationId,
+      actorId: auth.ctx.userId,
       action: "machine.assignments_updated",
-      entity_type: "machine",
-      entity_id: id,
+      entityType: "machine",
+      entityId: idCheck.id,
       metadata: { count: parsedAssign.data.assignments.length },
     });
 
-    return NextResponse.json({ ok: true });
+    return apiOk({ ok: true });
   }
 
   const parsed = machineUpdateSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Invalid machine update" },
-      { status: 400 }
+    return apiError(
+      parsed.error.issues[0]?.message ?? "Invalid machine update",
+      400
     );
   }
 
@@ -125,32 +126,26 @@ export async function PATCH(
     updatePayload.operating_hours_per_day = v.operating_hours_per_day;
   if (v.description !== undefined) updatePayload.description = v.description;
 
-  const { data: updated, error } = await supabase
+  const { data: updated, error } = await auth.supabase
     .from("machines")
     .update(updatePayload)
-    .eq("id", id)
-    .eq("organization_id", ctx.organizationId)
+    .eq("id", idCheck.id)
+    .eq("organization_id", auth.ctx.organizationId)
     .select("*, departments(id, name, code)")
     .maybeSingle();
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
-  }
-  if (!updated) {
-    return NextResponse.json({ error: "Machine not found" }, { status: 404 });
-  }
+  if (error) return apiError(error.message, 400);
+  if (!updated) return apiError("Machine not found", 404);
 
-  await supabase.from("audit_logs").insert({
-    organization_id: ctx.organizationId,
-    actor_id: ctx.userId,
+  await recordAuditLog(auth.supabase, {
+    organizationId: auth.ctx.organizationId,
+    actorId: auth.ctx.userId,
     action:
-      v.operational_status === "archived"
-        ? "machine.archived"
-        : "machine.updated",
-    entity_type: "machine",
-    entity_id: id,
+      v.operational_status === "archived" ? "machine.archived" : "machine.updated",
+    entityType: "machine",
+    entityId: idCheck.id,
     metadata: updatePayload,
   });
 
-  return NextResponse.json({ machine: updated });
+  return apiOk({ machine: updated });
 }
